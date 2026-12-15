@@ -21,5 +21,14 @@
     "robloxGroup": ""
   },
   "image": "",
-  "roster": {}
+  "roster": {
+    "security": 12,
+    "mobile-task-forces": 10,
+    "rapid-response": 5,
+    "scientific": 4,
+    "medical": 5,
+    "intelligence": 5,
+    "internal-security": 8,
+    "chaos-insurgency": 20
+  }
 }
