@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { Intro } from "@/components/layout/intro";
 import { LiveProvider } from "@/components/live/live-provider";
+import { StaffConsole } from "@/components/admin/staff-console";
 
 const display = Big_Shoulders({ subsets: ["latin"], variable: "--font-big-shoulders", axes: ["opsz"], display: "swap", adjustFontFallback: false });
 const stencil = Big_Shoulders_Stencil({ subsets: ["latin"], variable: "--font-big-shoulders-stencil", weight: ["800"], display: "swap", preload: false, adjustFontFallback: false });
@@ -52,6 +53,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <SiteHeader />
           <main id="main">{children}</main>
           <SiteFooter />
+          <StaffConsole />
         </LiveProvider>
       </body>
     </html>

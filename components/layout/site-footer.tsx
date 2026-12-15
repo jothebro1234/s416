@@ -1,15 +1,17 @@
-import { site } from "@/content/site";
+"use client";
 import { Wordmark } from "@/components/ui/wordmark";
 import { Action } from "@/components/ui/action";
+import { useLive } from "@/components/live/live-provider";
 
 export function SiteFooter() {
+  const { links } = useLive();
   return (
     <footer className="relative overflow-hidden border-t border-white/10 bg-obsidian">
       <div className="shell flex flex-wrap items-center justify-between gap-6 py-10">
         <Wordmark className="text-[2.25rem] text-bone" />
         <div className="flex flex-wrap gap-x-8 gap-y-3">
-          <Action href={site.links.discord} variant="line" pendingLabel="Discord — coming soon" className="text-bone">Discord</Action>
-          <Action href={site.links.robloxGroup} variant="line" pendingLabel="Roblox group — coming soon" className="text-bone">Roblox group</Action>
+          <Action href={links.discord} variant="line" pendingLabel="Coming soon" className="text-bone">Discord</Action>
+          <Action href={links.robloxGroup} variant="line" pendingLabel="Coming soon" className="text-bone">Roblox group</Action>
         </div>
       </div>
       <div className="shell border-t border-white/10 py-6 text-xs leading-relaxed text-bone/60">

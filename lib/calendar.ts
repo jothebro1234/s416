@@ -5,7 +5,7 @@ import { eventEnd } from "./events";
 const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 
 function description(e: OperationEvent) {
-  const lines = [e.summary, "", ...e.details.map((d) => `- ${d}`), "", `Event page: ${site.url}/operations/${e.slug}`];
+  const lines = [e.summary, "", ...e.details.map((d) => `- ${d}`), "", `Event page: ${site.url}/`];
   if (site.links.discord) lines.push(`Discord: ${site.links.discord}`);
   return lines.join("\n");
 }
@@ -50,7 +50,7 @@ export function icsFor(e: OperationEvent) {
     `SUMMARY:${esc(`${site.fullName}: ${e.title} (${e.kind})`)}`,
     `DESCRIPTION:${esc(description(e))}`,
     "LOCATION:Roblox",
-    `URL:${site.url}/operations/${e.slug}`,
+    `URL:${site.url}/`,
     e.statusOverride === "cancelled" ? "STATUS:CANCELLED" : "STATUS:CONFIRMED",
     "BEGIN:VALARM",
     "TRIGGER:-PT30M",

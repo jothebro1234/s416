@@ -3,5 +3,11 @@
   "status": null,
   "youtube": "",
   "protocol": "Green",
-  "updates": []
+  "updates": [],
+  "session": null,
+  "links": {
+    "discord": "",
+    "robloxGroup": ""
+  },
+  "image": ""
 }

@@ -14,12 +14,25 @@ export interface LiveUpdate {
   type?: "info" | "alert" | "protocol";
 }
 
+export interface SessionOverride {
+  title: string;
+  kind: string;
+  /** ISO 8601 UTC. */
+  start: string;
+  durationMinutes: number;
+}
+
 export interface LiveStatus {
   event?: string;
   status: EventStatus | null;
   youtube: string;
   protocol: ProtocolCode;
   updates: LiveUpdate[];
+  /** Next-session details set from the staff console (overrides content/events.ts). */
+  session: SessionOverride | null;
+  links: { discord: string; robloxGroup: string };
+  /** Uploaded image shown in the stream slot when there is no stream. */
+  image: string;
 }
 
 interface LiveState {
@@ -33,6 +46,9 @@ interface LiveState {
   videoId: string | null;
   /** Whether the feed has been confirmed from GitHub (vs the copy from the last build). */
   fresh: boolean;
+  links: { discord: string | null; robloxGroup: string | null };
+  /** Apply a change locally right away (the staff console calls this after committing). */
+  setLive: (next: LiveStatus) => void;
 }
 
 const codes = site.protocols.map((p) => p.code) as readonly string[];
@@ -54,6 +70,27 @@ export function normalize(raw: unknown): LiveStatus {
           .map((u): LiveUpdate => ({ time: u.time, text: u.text.trim(), type: u.type === "alert" || u.type === "protocol" ? u.type : "info" }))
           .sort((a, b) => Date.parse(b.time) - Date.parse(a.time))
       : [],
+    session: normalizeSession(r.session),
+    links: {
+      discord: httpUrl(rec(r.links).discord),
+      robloxGroup: httpUrl(rec(r.links).robloxGroup),
+    },
+    image: httpUrl(r.image),
+  };
+}
+
+const rec = (v: unknown) => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
+const httpUrl = (v: unknown) => (typeof v === "string" && /^https:\/\/\S+$/.test(v.trim()) ? v.trim() : "");
+
+function normalizeSession(v: unknown): SessionOverride | null {
+  const s = rec(v);
+  if (typeof s.start !== "string" || Number.isNaN(Date.parse(s.start))) return null;
+  const minutes = Number(s.durationMinutes);
+  return {
+    title: typeof s.title === "string" && s.title.trim() ? s.title.trim() : "Next session",
+    kind: typeof s.kind === "string" && s.kind.trim() ? s.kind.trim() : "Scheduled Server Start-Up",
+    start: new Date(s.start).toISOString(),
+    durationMinutes: Number.isFinite(minutes) && minutes > 0 ? Math.min(minutes, 24 * 60) : 120,
   };
 }
 
@@ -116,27 +153,37 @@ export function LiveProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Which session the page is about: the one the live file names while it is overridden,
-  // otherwise the next session that hasn't finished.
-  let event: OperationEvent | null;
-  let status: EventStatus | null;
+  const { event, status } = resolveSession(live, now);
+  const videoId = youtubeId(live.youtube) ?? youtubeId(event?.livestreamUrl);
+  const links = { discord: live.links.discord || site.links.discord, robloxGroup: live.links.robloxGroup || site.links.robloxGroup };
+
+  return <Ctx.Provider value={{ now, event, status, live, videoId, fresh, links, setLive }}>{children}</Ctx.Provider>;
+}
+
+/** Which session the page is about, and its state. */
+function resolveSession(live: LiveStatus, now: number | null): { event: OperationEvent | null; status: EventStatus | null } {
   const named = live.event ? events.find((e) => e.slug === live.event) ?? null : null;
-  if (now === null) {
-    event = named && live.status ? named : featuredCandidate();
-    status = event ? live.status ?? event.statusOverride ?? "scheduled" : null;
-  } else if (named && live.status) {
-    event = named;
-    status = live.status;
-  } else {
-    event = upcomingEvents(now)[0] ?? null;
-    // Just after a session ends (within a day), keep showing it as concluded with the replay.
-    if (!event && named && resolveStatus(named, now) === "completed" && now < eventEnd(named).getTime() + 24 * 3600_000) event = named;
-    status = event ? resolveStatus(event, now) : null;
+
+  // Session set from the staff console: it replaces the schedule in content/events.ts.
+  if (live.session) {
+    const base = named ?? events[0];
+    const event: OperationEvent = { ...base, title: live.session.title, kind: live.session.kind, start: live.session.start, durationMinutes: live.session.durationMinutes, statusOverride: null };
+    if (live.status) return { event, status: live.status };
+    if (now === null) return { event, status: "scheduled" };
+    const status = resolveStatus(event, now);
+    if (status === "completed" && now > eventEnd(event).getTime() + 24 * 3600_000) return { event: null, status: null };
+    return { event, status };
   }
 
-  const videoId = youtubeId(live.youtube) ?? youtubeId(event?.livestreamUrl);
-
-  return <Ctx.Provider value={{ now, event, status, live, videoId, fresh }}>{children}</Ctx.Provider>;
+  if (now === null) {
+    const event = named && live.status ? named : featuredCandidate();
+    return { event, status: event ? live.status ?? event.statusOverride ?? "scheduled" : null };
+  }
+  if (named && live.status) return { event: named, status: live.status };
+  let event = upcomingEvents(now)[0] ?? null;
+  // Just after a session ends (within a day), keep showing it as concluded with the replay.
+  if (!event && named && resolveStatus(named, now) === "completed" && now < eventEnd(named).getTime() + 24 * 3600_000) event = named;
+  return { event, status: event ? resolveStatus(event, now) : null };
 }
 
 export function useLive() {

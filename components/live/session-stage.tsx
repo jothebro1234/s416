@@ -20,7 +20,54 @@ export function SessionStage() {
   const { event, status } = useLive();
   if (!event || !status) return <NoSession />;
   if (status === "live" || status === "completed") return <Broadcast event={event} />;
-  return <CountdownStage event={event} cancelled={status === "cancelled"} />;
+  return (
+    <>
+      <CountdownStage event={event} cancelled={status === "cancelled"} />
+      {status === "scheduled" && <BroadcastPreview event={event} />}
+    </>
+  );
+}
+
+/** Before the session: where the stream and the log will appear, with honest placeholders. */
+function BroadcastPreview({ event }: { event: OperationEvent }) {
+  const { videoId, live } = useLive();
+  const u = utcParts(new Date(event.start));
+  return (
+    <section aria-labelledby="broadcast-title" className="relative bg-obsidian pb-[calc(var(--section-y)*0.6)] pt-12 md:pt-16">
+      <div className="shell">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <h2 id="broadcast-title" className="title text-2xl text-bone">Broadcast</h2>
+          <p className="meta text-bone/60">Goes live {u.weekday.slice(0, 3)} {u.day} {u.monthShort} · {u.time} UTC</p>
+        </div>
+        <div className="grid gap-4 lg:grid-cols-12 lg:gap-5">
+          <div className="lg:col-span-8">
+            {videoId ? (
+              <Player event={event} videoId={videoId} isLive={false} />
+            ) : (
+              <Placeholder image={live.image || event.poster.src} alt={live.image ? "" : event.poster.alt} kicker="Livestream" text="The stream link hasn't been posted yet. It will play here when the session begins." />
+            )}
+          </div>
+          <UpdatesLog updates={live.updates} isLive={false} preview className="lg:col-span-4" />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Placeholder({ image, alt, kicker, text }: { image: string; alt: string; kicker: string; text: string }) {
+  return (
+    <div className="relative aspect-[4/3] overflow-hidden border border-white/10 bg-obsidian sm:aspect-video">
+      <Image src={image} alt={alt} fill sizes="(min-width:1024px) 66vw, 100vw" className="object-cover opacity-45" unoptimized={image.startsWith("http")} />
+      <div className="absolute inset-0 flex items-end bg-gradient-to-t from-obsidian/95 via-obsidian/40 to-transparent p-5 md:p-8">
+        <div>
+          <p className="meta flex items-center gap-2 text-red-hot">
+            <span aria-hidden="true" className="inline-block h-2 w-2 border border-red-hot" /> {kicker}
+          </p>
+          <p className="mt-2 max-w-md text-bone/80">{text}</p>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /* ------------------------------------------------------------------ backdrop */
@@ -59,7 +106,7 @@ function Digits({ value }: { value: string }) {
 }
 
 function CountdownStage({ event, cancelled }: { event: OperationEvent; cancelled: boolean }) {
-  const { now } = useLive();
+  const { now, links } = useLive();
   const start = Date.parse(event.start);
   const left = now === null ? null : Math.max(0, start - now);
   const t = splitDuration(left ?? 0);
@@ -123,12 +170,9 @@ function CountdownStage({ event, cancelled }: { event: OperationEvent; cancelled
           <LocalTime iso={event.start} className="lg:col-span-6" />
           <div className="flex flex-wrap items-center gap-3 lg:col-span-6 lg:justify-end">
             {!cancelled && <CalendarActions event={event} />}
-            <Action href={site.links.discord} variant="ghost" pendingLabel="Invite coming soon">Discord</Action>
+            <Action href={links.discord} variant="ghost" pendingLabel="Invite coming soon">Discord</Action>
           </div>
         </div>
-        {!cancelled && event.livestream && (
-          <p className="meta mt-6 text-bone/60">The livestream opens here when the session begins.</p>
-        )}
       </div>
     </section>
   );
@@ -139,7 +183,7 @@ function CountdownStage({ event, cancelled }: { event: OperationEvent; cancelled
 function Broadcast({ event }: { event: OperationEvent }) {
   const { now, status, videoId, live } = useLive();
   const isLive = status === "live";
-  const elapsed = now === null ? null : splitDuration(Math.max(0, now - Date.parse(event.start)));
+  const elapsed = now === null || now < Date.parse(event.start) ? null : splitDuration(now - Date.parse(event.start));
   const protocol = site.protocols.find((p) => p.code === live.protocol) ?? site.protocols[0];
 
   return (
@@ -195,19 +239,15 @@ function Broadcast({ event }: { event: OperationEvent }) {
 }
 
 function Player({ event, videoId, isLive }: { event: OperationEvent; videoId: string | null; isLive: boolean }) {
+  const { live } = useLive();
   if (!videoId) {
     return (
-      <div className="relative aspect-video overflow-hidden border border-white/10 bg-obsidian">
-        <Image src={event.poster.src} alt={event.poster.alt} fill sizes="(min-width:1024px) 66vw, 100vw" className="object-cover opacity-50" />
-        <div className="absolute inset-0 flex items-end bg-gradient-to-t from-obsidian/95 via-obsidian/40 to-transparent p-5 md:p-8">
-          <div>
-            <p className="meta text-red-hot">{isLive ? "Stream starting" : "No recording"}</p>
-            <p className="mt-2 max-w-md text-bone/80">
-              {isLive ? "The broadcast will appear here as soon as it is online. Updates are posted in the log." : "There is no recording of this session."}
-            </p>
-          </div>
-        </div>
-      </div>
+      <Placeholder
+        image={live.image || event.poster.src}
+        alt={live.image ? "" : event.poster.alt}
+        kicker={isLive ? "Stream starting" : "No recording"}
+        text={isLive ? "The broadcast will appear here as soon as it is online. Updates are posted in the log." : "There is no recording of this session."}
+      />
     );
   }
   const params = new URLSearchParams({ autoplay: isLive ? "1" : "0", mute: "1", rel: "0", modestbranding: "1", playsinline: "1" });
@@ -235,12 +275,12 @@ function Player({ event, videoId, isLive }: { event: OperationEvent; videoId: st
 
 const clock = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
 
-function UpdatesLog({ updates, isLive, className }: { updates: LiveUpdate[]; isLive: boolean; className?: string }) {
+function UpdatesLog({ updates, isLive, preview, className }: { updates: LiveUpdate[]; isLive: boolean; preview?: boolean; className?: string }) {
   return (
     <aside aria-labelledby="log-title" className={cn("log flex min-h-[18rem] flex-col border border-white/10 bg-obsidian/80 backdrop-blur-sm max-lg:mt-8 lg:aspect-auto", className)}>
       <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
         <h2 id="log-title" className="title text-lg">Live updates</h2>
-        <span className="meta text-bone/50">{isLive ? "Auto-refreshing" : "Session log"}</span>
+        <span className="meta text-bone/50">{isLive ? "Auto-refreshing" : preview ? "Opens at start-up" : "Session log"}</span>
       </div>
       {updates.length ? (
         <ol className="log__list flex-1 overflow-y-auto" aria-live="polite" aria-relevant="additions">
@@ -255,11 +295,16 @@ function UpdatesLog({ updates, isLive, className }: { updates: LiveUpdate[]; isL
         </ol>
       ) : (
         <p className="flex flex-1 items-center px-5 py-10 text-bone/55">
-          {isLive ? "Updates from staff will appear here during the session." : "No updates were posted for this session."}
+          {isLive || preview ? "Updates from staff will appear here during the session." : "No updates were posted for this session."}
         </p>
       )}
     </aside>
   );
+}
+
+function DiscordAction() {
+  const { links } = useLive();
+  return <Action href={links.discord} pendingLabel="Invite coming soon">Join the Discord</Action>;
 }
 
 /* ------------------------------------------------------------------ nothing scheduled */
@@ -276,7 +321,7 @@ function NoSession() {
         <p className="label mb-6">Next session</p>
         <h1 id="none-title" className="display display-xl">No session <br /><span className="text-bone/40">scheduled.</span></h1>
         <p className="lede mt-8 max-w-[44ch]">The next server start-up will be announced in the Discord and counted down here.</p>
-        <div className="mt-10"><Action href={site.links.discord} pendingLabel="Discord invite coming soon">Join the Discord</Action></div>
+        <div className="mt-10"><DiscordAction /></div>
       </div>
     </section>
   );

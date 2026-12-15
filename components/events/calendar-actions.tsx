@@ -1,8 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
 import type { OperationEvent } from "@/content/events";
-import { asset } from "@/lib/base-path";
-import { googleCalendarUrl } from "@/lib/calendar";
+import { googleCalendarUrl, icsFor } from "@/lib/calendar";
 import { Calendar, Download, ArrowUpRight } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 
@@ -44,9 +43,22 @@ export function CalendarActions({ event, className, tone = "dark" }: { event: Op
         <a className={item} href={googleCalendarUrl(event)} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>
           Google Calendar <ArrowUpRight />
         </a>
-        <a className={cn(item, "border-t", tone === "dark" ? "border-white/10" : "border-black/10")} href={asset(`/operations/${event.slug}/calendar.ics`)} download={`site-416-${event.slug}.ics`} onClick={() => setOpen(false)}>
+        <button
+          type="button"
+          className={cn(item, "w-full border-t text-left", tone === "dark" ? "border-white/10" : "border-black/10")}
+          onClick={() => {
+            // Built in the browser so it always matches the current session details.
+            const url = URL.createObjectURL(new Blob([icsFor(event)], { type: "text/calendar;charset=utf-8" }));
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `site-416-${event.slug}.ics`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            setOpen(false);
+          }}
+        >
           Apple, Outlook &amp; others (.ics) <Download />
-        </a>
+        </button>
       </div>
     </div>
   );

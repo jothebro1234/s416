@@ -1,0 +1,544 @@
+"use client";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { liveFeed, site } from "@/content/site";
+import { utcParts } from "@/lib/time";
+import { cn } from "@/lib/cn";
+import { GitHubError, prepareImage, updateJson, uploadFile, verify, type Session } from "@/lib/github";
+import { normalize, useLive, youtubeId, type LiveStatus, type LiveUpdate, type ProtocolCode } from "@/components/live/live-provider";
+import type { EventStatus } from "@/content/events";
+
+const TOKEN_KEY = "s416-staff-token";
+const tokenHelp = "https://github.com/settings/personal-access-tokens/new";
+
+type Save = (label: string, change: (s: LiveStatus) => LiveStatus) => Promise<boolean>;
+
+/**
+ * Staff console. Staff sign in with a GitHub token that can edit this repository; every change
+ * is committed to live/status.json and reaches visitors within ~20 seconds. GitHub enforces
+ * who may edit, so nothing secret lives in the site itself.
+ */
+export function StaffConsole() {
+  const [open, setOpen] = useState(false);
+  const [token, setToken] = useState<string | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [checking, setChecking] = useState(false);
+
+  // Restore a remembered sign-in.
+  useEffect(() => {
+    const saved = sessionStorage.getItem(TOKEN_KEY) ?? localStorage.getItem(TOKEN_KEY);
+    if (!saved) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-off restore from storage on mount
+    setChecking(true);
+    verify(saved)
+      .then((s) => {
+        setToken(saved);
+        setSession(s);
+        if (location.hash === "#staff") setOpen(true);
+      })
+      .catch(() => {
+        sessionStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(TOKEN_KEY);
+      })
+      .finally(() => setChecking(false));
+  }, []);
+
+  const signOut = () => {
+    sessionStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(TOKEN_KEY);
+    setToken(null);
+    setSession(null);
+  };
+
+  return (
+    <section id="staff" aria-labelledby="staff-title" className="border-t border-white/10 bg-charcoal">
+      <div className="shell py-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h2 id="staff-title" className="meta-l flex items-center gap-3 text-bone/70">
+            <span aria-hidden="true" className={cn("h-2 w-2", session ? "bg-red-hot" : "border border-bone/40")} />
+            Staff console
+            {session && <span className="text-bone">· @{session.login}</span>}
+          </h2>
+          <div className="flex items-center gap-3">
+            {session && (
+              <button type="button" onClick={signOut} className="meta-l min-h-10 px-3 text-bone/60 hover:text-bone">
+                Sign out
+              </button>
+            )}
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls="staff-panel"
+              onClick={() => setOpen((o) => !o)}
+              className="btn btn--ghost min-h-10 px-4 text-[0.6875rem]"
+            >
+              <span>{open ? "Close" : session ? "Open console" : checking ? "Checking…" : "Staff sign in"}</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="staff-panel" hidden={!open} className="pb-10 pt-8">
+          {token && session ? (
+            <Console token={token} onAuthError={signOut} />
+          ) : (
+            <SignIn
+              onSignedIn={(t, s, remember) => {
+                (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, t);
+                setToken(t);
+                setSession(s);
+              }}
+            />
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------------------ sign in */
+
+function SignIn({ onSignedIn }: { onSignedIn: (token: string, s: Session, remember: boolean) => void }) {
+  const [value, setValue] = useState("");
+  const [remember, setRemember] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const t = value.trim();
+      onSignedIn(t, await verify(t), remember);
+    } catch (err) {
+      setError(err instanceof GitHubError && err.status === 401 ? "That token isn't valid (or has expired)." : err instanceof Error ? err.message : "Sign-in failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="grid gap-10 lg:grid-cols-12">
+      <form onSubmit={submit} className="lg:col-span-5">
+        <label htmlFor="staff-token" className="meta text-bone/70">GitHub access token</label>
+        <input
+          id="staff-token"
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          required
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          placeholder="github_pat_…"
+          className="field mt-2"
+        />
+        <label className="mt-4 flex items-center gap-3 text-sm text-bone/70">
+          <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4 accent-[var(--color-red)]" />
+          Keep me signed in on this device
+        </label>
+        {error && <p role="alert" className="mt-4 text-sm text-red-hot">{error}</p>}
+        <button type="submit" disabled={busy || !value.trim()} className="btn mt-6 disabled:opacity-50">
+          <span>{busy ? "Checking…" : "Sign in"}</span>
+        </button>
+      </form>
+      <div className="text-sm leading-relaxed text-bone/65 lg:col-span-6 lg:col-start-7">
+        <p className="text-bone/85">Only people who can edit the {liveFeed.repo} repository on GitHub can use the console.</p>
+        <ol className="mt-4 list-decimal space-y-2 pl-5">
+          <li>
+            Create a token at{" "}
+            <a href={tokenHelp} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-bone">
+              GitHub → Settings → Fine-grained tokens
+            </a>
+            .
+          </li>
+          <li>Repository access: <span className="text-bone">Only select repositories → {liveFeed.repo.split("/")[1]}</span>.</li>
+          <li>Permissions → Repository → <span className="text-bone">Contents: Read and write</span>.</li>
+          <li>Generate, copy it, and paste it here. It is stored only in this browser.</li>
+        </ol>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ console */
+
+function Console({ token, onAuthError }: { token: string; onAuthError: () => void }) {
+  const { live, setLive, status, event, now } = useLive();
+  const [toast, setToast] = useState<{ kind: "busy" | "ok" | "error"; text: string } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const save: Save = async (label, change) => {
+    clearTimeout(timer.current);
+    setToast({ kind: "busy", text: `Saving: ${label}…` });
+    try {
+      const next = await updateJson(token, liveFeed.path, (raw) => change(normalize(raw)), `Live: ${label}`);
+      setLive(normalize(next));
+      setToast({ kind: "ok", text: `${label} — live for everyone within ~20 s.` });
+      timer.current = setTimeout(() => setToast(null), 5000);
+      return true;
+    } catch (err) {
+      if (err instanceof GitHubError && err.status === 401) onAuthError();
+      setToast({ kind: "error", text: `Couldn't save (${err instanceof Error ? err.message : "unknown error"}).` });
+      return false;
+    }
+  };
+
+  return (
+    <div>
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-6">
+        <p className="text-sm text-bone/70">
+          Showing now:{" "}
+          <span className="text-bone">
+            {event ? `${event.title} — ${status === "scheduled" ? "countdown" : status === "live" ? "LIVE" : status === "completed" ? "concluded" : "cancelled"}` : "no session"}
+          </span>
+        </p>
+        <p
+          role="status"
+          aria-live="polite"
+          className={cn("meta min-h-5", toast?.kind === "error" ? "text-red-hot" : toast?.kind === "ok" ? "text-[#7fd1a0]" : "text-bone/60")}
+        >
+          {toast?.text}
+        </p>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card title="Session status" note="Automatic follows the scheduled time and length.">
+          <StatusControl current={live.status} save={save} />
+        </Card>
+        <Card title="Facility code" note="Highlighted in the protocols section and on the live view.">
+          <ProtocolControl current={live.protocol} save={save} logIt={status === "live"} now={now} />
+        </Card>
+        <Card title="Livestream" note="Paste the YouTube link. Shown at the top while live and as the replay afterwards.">
+          <StreamControl current={live.youtube} save={save} />
+        </Card>
+        <Card title="Live updates log" note="Newest first. Posts appear for everyone within ~20 seconds.">
+          <LogControl updates={live.updates} save={save} />
+        </Card>
+        <Card title="Next session" note="Replaces the scheduled session for the countdown.">
+          <SessionControl current={live.session} fallback={event} save={save} />
+        </Card>
+        <Card title="Links" note="Used by every Discord / Roblox button on the site.">
+          <LinksControl current={live.links} save={save} />
+        </Card>
+        <Card title="Stream placeholder image" note="Shown in the stream slot until a YouTube link is set." className="lg:col-span-2">
+          <ImageControl token={token} current={live.image} save={save} />
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function Card({ title, note, children, className }: { title: string; note: string; children: ReactNode; className?: string }) {
+  return (
+    <div className={cn("border border-white/10 bg-obsidian/60 p-5 md:p-6", className)}>
+      <h3 className="title text-lg text-bone">{title}</h3>
+      <p className="mt-1 text-sm text-bone/55">{note}</p>
+      <div className="mt-5">{children}</div>
+    </div>
+  );
+}
+
+const statusOptions: { value: EventStatus | null; label: string }[] = [
+  { value: null, label: "Automatic" },
+  { value: "live", label: "Live now" },
+  { value: "completed", label: "Concluded" },
+  { value: "cancelled", label: "Cancelled" },
+];
+
+function StatusControl({ current, save }: { current: EventStatus | null; save: Save }) {
+  return (
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {statusOptions.map((o) => (
+        <button
+          key={o.label}
+          type="button"
+          aria-pressed={current === o.value}
+          onClick={() => current !== o.value && save(`status → ${o.label}`, (s) => ({ ...s, status: o.value }))}
+          className={cn("seg", current === o.value && "is-on", o.value === "live" && "seg--live")}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ProtocolControl({ current, save, logIt, now }: { current: ProtocolCode; save: Save; logIt: boolean; now: number | null }) {
+  return (
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      {site.protocols.map((p) => (
+        <button
+          key={p.code}
+          type="button"
+          aria-pressed={current === p.code}
+          onClick={() =>
+            current !== p.code &&
+            save(`Code ${p.code}`, (s) => ({
+              ...s,
+              protocol: p.code,
+              // During a session, a code change is also posted to the log.
+              updates: logIt ? [{ time: new Date(now ?? Date.now()).toISOString(), text: `Code ${p.code} — ${p.name}. ${p.summary}`, type: "protocol" as const }, ...s.updates] : s.updates,
+            }))
+          }
+          className={cn("seg justify-start gap-2.5", current === p.code && "is-on")}
+        >
+          <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0" style={{ background: p.color, boxShadow: current === p.code ? `0 0 10px ${p.color}` : undefined }} />
+          <span className="truncate">{p.code}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function StreamControl({ current, save }: { current: string; save: Save }) {
+  const [value, setValue] = useState(current);
+  const [last, setLast] = useState(current);
+  if (current !== last) {
+    setLast(current);
+    setValue(current);
+  }
+  const id = youtubeId(value);
+  const invalid = value.trim() !== "" && !id;
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!invalid) save(value.trim() ? "livestream link" : "livestream removed", (s) => ({ ...s, youtube: id ? `https://www.youtube.com/watch?v=${id}` : "" }));
+      }}
+    >
+      <label htmlFor="yt" className="sr-only">YouTube link</label>
+      <div className="flex gap-2">
+        <input id="yt" className="field" value={value} onChange={(e) => setValue(e.target.value)} placeholder="https://www.youtube.com/live/…" inputMode="url" />
+        <button type="submit" className="btn shrink-0 px-5" disabled={invalid || value === current}>
+          <span>Save</span>
+        </button>
+      </div>
+      {invalid && <p className="mt-2 text-sm text-red-hot">That doesn&rsquo;t look like a YouTube link.</p>}
+      {id ? (
+        <div className="mt-4 flex items-center gap-4">
+          {/* eslint-disable-next-line @next/next/no-img-element -- remote YouTube thumbnail preview */}
+          <img src={`https://i.ytimg.com/vi/${id}/mqdefault.jpg`} alt="" width={160} height={90} className="h-[72px] w-[128px] object-cover" />
+          <div className="text-sm text-bone/60">
+            Video <span className="tabular text-bone">{id}</span>
+            {current && (
+              <button type="button" className="mt-2 block text-red-hot hover:underline" onClick={() => save("livestream removed", (s) => ({ ...s, youtube: "" }))}>
+                Remove stream
+              </button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <p className="mt-3 text-sm text-bone/50">No stream set — visitors see the placeholder.</p>
+      )}
+    </form>
+  );
+}
+
+const clock = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" });
+
+function LogControl({ updates, save }: { updates: LiveUpdate[]; save: Save }) {
+  const [text, setText] = useState("");
+  const [type, setType] = useState<LiveUpdate["type"]>("info");
+  return (
+    <div>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const t = text.trim();
+          if (!t) return;
+          const ok = await save("log update", (s) => ({ ...s, updates: [{ time: new Date().toISOString(), text: t, type }, ...s.updates] }));
+          if (ok) setText("");
+        }}
+      >
+        <label htmlFor="log-text" className="sr-only">Update</label>
+        <textarea id="log-text" className="field min-h-[5.5rem] resize-y" value={text} onChange={(e) => setText(e.target.value)} placeholder="e.g. Code Yellow declared in Light Containment." maxLength={400} />
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+          <div role="radiogroup" aria-label="Type" className="flex gap-2">
+            {(["info", "alert", "protocol"] as const).map((t) => (
+              <button key={t} type="button" role="radio" aria-checked={type === t} onClick={() => setType(t)} className={cn("seg min-h-9 px-3", type === t && "is-on", t === "alert" && "seg--live")}>
+                {t === "info" ? "Update" : t === "alert" ? "Alert" : "Protocol"}
+              </button>
+            ))}
+          </div>
+          <button type="submit" className="btn px-5" disabled={!text.trim()}>
+            <span>Post</span>
+          </button>
+        </div>
+      </form>
+      <ul className="mt-5 max-h-64 overflow-y-auto border-t border-white/10">
+        {updates.length === 0 && <li className="py-4 text-sm text-bone/50">No updates yet.</li>}
+        {updates.map((u) => (
+          <li key={u.time + u.text} className="flex items-start gap-3 border-b border-white/[0.07] py-3 text-sm">
+            <span className={cn("meta tabular shrink-0 pt-0.5", u.type === "alert" ? "text-red-hot" : "text-bone/50")} suppressHydrationWarning>
+              {clock.format(new Date(u.time))}
+            </span>
+            <span className="flex-1 text-bone/85">{u.text}</span>
+            <button
+              type="button"
+              aria-label={`Delete update: ${u.text}`}
+              onClick={() => save("log update deleted", (s) => ({ ...s, updates: s.updates.filter((x) => !(x.time === u.time && x.text === u.text)) }))}
+              className="shrink-0 px-1 text-bone/40 hover:text-red-hot"
+            >
+              ✕
+            </button>
+          </li>
+        ))}
+      </ul>
+      {updates.length > 0 && (
+        <button
+          type="button"
+          className="meta mt-3 text-bone/50 hover:text-red-hot"
+          onClick={() => window.confirm("Clear the entire live log?") && save("log cleared", (s) => ({ ...s, updates: [] }))}
+        >
+          Clear log
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** <input type="datetime-local"> works in the staff member's own timezone. */
+const toLocalInput = (iso: string) => {
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+
+function SessionControl({ current, fallback, save }: { current: LiveStatus["session"]; fallback: { title: string; kind: string; start: string; durationMinutes: number } | null; save: Save }) {
+  const [form, setForm] = useState(() => {
+    const base = current ?? fallback ?? { title: "", kind: "Scheduled Server Start-Up", start: new Date(Date.now() + 7 * 86_400_000).toISOString(), durationMinutes: 120 };
+    return { title: base.title, kind: base.kind, start: toLocalInput(base.start), duration: String(base.durationMinutes) };
+  });
+  const startDate = new Date(form.start);
+  const valid = form.title.trim() && !Number.isNaN(startDate.getTime()) && Number(form.duration) > 0;
+  const u = valid ? utcParts(startDate) : null;
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!valid) return;
+        save("next session", (s) => ({
+          ...s,
+          status: null,
+          session: { title: form.title.trim(), kind: form.kind.trim() || "Scheduled Server Start-Up", start: startDate.toISOString(), durationMinutes: Math.round(Number(form.duration)) },
+        }));
+      }}
+      className="grid gap-3 sm:grid-cols-2"
+    >
+      <Field label="Title" className="sm:col-span-2">
+        <input className="field" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="BLACKTIDE" required />
+      </Field>
+      <Field label="Type">
+        <input className="field" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })} />
+      </Field>
+      <Field label="Length (minutes)">
+        <input className="field" type="number" min={15} max={1440} step={15} value={form.duration} onChange={(e) => setForm({ ...form, duration: e.target.value })} />
+      </Field>
+      <Field label="Starts (your local time)" className="sm:col-span-2">
+        <input className="field" type="datetime-local" value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} required />
+        {u && <span className="mt-1 block text-xs text-bone/50">= {u.weekday} {u.day} {u.month} {u.year}, {u.time} UTC</span>}
+      </Field>
+      <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
+        <button type="submit" className="btn px-5" disabled={!valid}>
+          <span>Save session</span>
+        </button>
+        {current && (
+          <button type="button" className="meta text-bone/50 hover:text-bone" onClick={() => save("session reset to schedule", (s) => ({ ...s, session: null }))}>
+            Reset to the built-in schedule
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+function LinksControl({ current, save }: { current: LiveStatus["links"]; save: Save }) {
+  const [form, setForm] = useState(current);
+  const ok = (v: string) => v === "" || /^https:\/\/\S+$/.test(v.trim());
+  const valid = ok(form.discord) && ok(form.robloxGroup);
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (valid) save("links", (s) => ({ ...s, links: { discord: form.discord.trim(), robloxGroup: form.robloxGroup.trim() } }));
+      }}
+      className="grid gap-3"
+    >
+      <Field label="Discord invite">
+        <input className="field" value={form.discord} onChange={(e) => setForm({ ...form, discord: e.target.value })} placeholder="https://discord.gg/…" inputMode="url" />
+      </Field>
+      <Field label="Roblox group">
+        <input className="field" value={form.robloxGroup} onChange={(e) => setForm({ ...form, robloxGroup: e.target.value })} placeholder="https://www.roblox.com/communities/…" inputMode="url" />
+      </Field>
+      {!valid && <p className="text-sm text-red-hot">Links must start with https://</p>}
+      <div>
+        <button type="submit" className="btn px-5" disabled={!valid}>
+          <span>Save links</span>
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function ImageControl({ token, current, save }: { token: string; current: string; save: Save }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <div className="flex flex-wrap items-start gap-6">
+      <div className="relative aspect-video w-full max-w-sm overflow-hidden border border-white/10 bg-obsidian">
+        {current ? (
+          // eslint-disable-next-line @next/next/no-img-element -- uploaded image preview
+          <img src={current} alt="Current stream placeholder" className="h-full w-full object-cover" />
+        ) : (
+          <span className="absolute inset-0 grid place-items-center text-sm text-bone/45">Using the event poster</span>
+        )}
+      </div>
+      <div className="flex flex-col gap-3">
+        <input
+          ref={input}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          className="sr-only"
+          id="placeholder-upload"
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (!file) return;
+            setError(null);
+            if (file.size > 20 * 1024 * 1024) return setError("That image is over 20 MB.");
+            setBusy(true);
+            try {
+              const blob = await prepareImage(file);
+              const name = file.name.replace(/\.[^.]+$/, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40) || "image";
+              const url = await uploadFile(token, `live/media/${Date.now()}-${name}.webp`, blob, `Live: upload ${name}`);
+              await save("placeholder image", (s) => ({ ...s, image: url }));
+            } catch (err) {
+              setError(err instanceof Error ? err.message : "Upload failed.");
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+        <label htmlFor="placeholder-upload" className={cn("btn cursor-pointer px-5", busy && "pointer-events-none opacity-50")}>
+          <span>{busy ? "Uploading…" : "Upload image"}</span>
+        </label>
+        {current && (
+          <button type="button" className="meta text-left text-bone/50 hover:text-red-hot" onClick={() => save("placeholder image removed", (s) => ({ ...s, image: "" }))}>
+            Remove image
+          </button>
+        )}
+        <p className="max-w-xs text-xs text-bone/50">PNG, JPG or WebP. It&rsquo;s resized to 1920 px and stored in the repository. Can take up to a few minutes to appear for visitors.</p>
+        {error && <p role="alert" className="text-sm text-red-hot">{error}</p>}
+      </div>
+    </div>
+  );
+}
+
+function Field({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <label className={cn("block", className)}>
+      <span className="meta text-bone/60">{label}</span>
+      <span className="mt-1.5 block">{children}</span>
+    </label>
+  );
+}

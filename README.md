@@ -40,11 +40,27 @@ One page, top to bottom:
 3. **Departments** — the interactive department showcase.
 4. **Facility protocols** — the six codes, with the one currently in effect highlighted.
 
-## During a session (no redeploy)
+## Staff console (no redeploy)
 
-Edit [`live/status.json`](live/status.json) on GitHub — see [`live/README.md`](live/README.md).
-Paste the YouTube link, post log updates, change the facility code. Pages pick it up within ~20 seconds.
-(The repo must be public for this, since visitors' browsers read the file from GitHub.)
+At the very bottom of the site: **Staff sign in**. From there staff can, with no JSON and no redeploy:
+
+- set the session status (Automatic / Live now / Concluded / Cancelled)
+- paste the YouTube livestream link
+- post and delete live-log updates (Update / Alert / Protocol)
+- change the facility code (also logged automatically while live)
+- set the next session's title, type, start time and length — the countdown follows it
+- set the Discord and Roblox group links
+- upload the image shown in the stream slot until a stream is set
+
+**Signing in.** The site is static, so there is no password database. Staff sign in with a GitHub
+*fine-grained personal access token* limited to this repository: GitHub → Settings → Developer settings →
+Fine-grained tokens → Generate → Repository access *Only select repositories → s416* → Permissions →
+Repository → **Contents: Read and write**. Only people with write access to the repo can make one that works.
+The token stays in that browser (and is forgotten on sign-out). To give someone access, add them as a collaborator
+on the repo; to remove access, remove them (their tokens stop working).
+
+Each change is a commit to `live/status.json`; visitors' pages pick it up within ~20 seconds.
+Anything not set shows a placeholder (stream, log, links).
 
 ## Updating content (needs a redeploy)
 
