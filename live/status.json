@@ -3,7 +3,13 @@
   "status": null,
   "youtube": "",
   "protocol": "Green",
-  "updates": [],
+  "updates": [
+    {
+      "time": "2026-12-15T19:42:26.915Z",
+      "text": "Hi",
+      "type": "info"
+    }
+  ],
   "session": null,
   "links": {
     "discord": "",
