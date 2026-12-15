@@ -220,8 +220,8 @@ export function DepartmentExplorer({ initial = "security" }: { initial?: string 
               </dl>
 
               <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-3" style={{ ["--n" as string]: 4 }}>
-                <Action href={`/departments/${d.slug}`} variant="line" className="text-bone">Explore the {d.code}</Action>
-                {d.applicationUrl && !dormant && <Action href={d.applicationUrl} variant="line" className="text-bone">Apply</Action>}
+                {d.applicationUrl && !dormant && <Action href={d.applicationUrl} variant="line" className="text-bone">Apply to the {d.code}</Action>}
+                {d.guidelinesUrl && <Action href={d.guidelinesUrl} variant="line" className="text-bone">{d.code} guidelines</Action>}
               </div>
             </div>
 

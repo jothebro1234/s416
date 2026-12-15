@@ -12,7 +12,7 @@ export default function NotFound() {
         <p className="lede mt-8 max-w-[44ch]">This corridor doesn&rsquo;t lead anywhere. The page may have moved, or the link may be mistyped.</p>
         <div className="mt-10 flex flex-wrap gap-3">
           <Action href="/">Return to Site-416</Action>
-          <Action href="/departments" variant="ghost">Departments</Action>
+          <Action href="/#departments" variant="ghost">Departments</Action>
         </div>
       </div>
     </section>

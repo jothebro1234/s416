@@ -30,38 +30,29 @@ To deploy automatically on every push instead, copy `deploy/github-pages-workflo
 
 If you move to a custom domain, set `NEXT_PUBLIC_SITE_URL` to it, leave `PAGES_BASE_PATH` empty and add `public/CNAME`.
 
-## Updating content
+## The page
 
-All content lives in `/content`. Pages read from it; you rarely need to touch components.
+One page, top to bottom:
 
-### Links — `content/site.ts`
-`links.discord`, `links.robloxGroup`, `links.robloxExperience` are `null` until real URLs exist.
-While `null`, buttons render an honest “coming soon” note instead of a dead link. Paste the URL and every button across the site activates.
+1. **Opening** — a short intro, once per browser session (desktop only).
+2. **Next session** — a full-screen countdown to the next event. When the session goes live, this becomes the
+   **YouTube livestream** with the **live updates log** beside it; afterwards it shows the replay and the log.
+3. **Departments** — the interactive department showcase.
+4. **Facility protocols** — the six codes, with the one currently in effect highlighted.
 
-### Events — `content/events.ts`
-Each operation is one object. To announce the next SSU, add a new entry (or replace BLACKTIDE):
+## During a session (no redeploy)
 
-- `start` — ISO time **in UTC** (`2026-12-20T19:30:00Z`). Local times and countdowns are computed in each visitor’s browser.
-- `durationMinutes` — used to decide when an event is live / completed and for calendar files. (BLACKTIDE’s 120 is an estimate — set the real length.)
-- `statusOverride` — `null` for automatic, or `"live"`, `"completed"`, `"cancelled"` to override.
-- `livestreamUrl`, `robloxSessionUrl` — appear on the event page once set.
-- `theme` — accent colours and hero images, so each event gets its own look.
+Edit [`live/status.json`](live/status.json) on GitHub — see [`live/README.md`](live/README.md).
+Paste the YouTube link, post log updates, change the facility code. Pages pick it up within ~20 seconds.
+(The repo must be public for this, since visitors' browsers read the file from GitHub.)
 
-The homepage always features the next upcoming event; completed events move to the archive automatically.
-Each event gets `/operations/<slug>`, a Google Calendar link and a `.ics` file.
-Because the site is static, a rebuild is needed for new content (push to `main`). Countdown and live/completed state update live in the browser.
+## Updating content (needs a redeploy)
 
-### Departments — `content/departments.ts`
-Name, status (`active`/`inactive`), recruitment, summary, responsibilities, units, accent colour, emblem and environment image.
-Set `guidelinesUrl` / `applicationUrl` when the documents are published.
-
-### Documents — `content/guidelines.ts`, `content/code-of-ethics.ts`
-The Code of Ethics is transcribed in `code-of-ethics.ts`; the PDF in `public/documents/` is authoritative. Update both when it changes.
-Set `url` on “Community Regulations” and “Application Requirements” when they exist.
-
-### Archive — `content/archive.ts`
-Add genuine community media only (screenshots, photography, recordings, reports). Put images in `public/images/archive/`.
-See the comment at the top of the file for the entry format.
+- **Sessions** — `content/events.ts`. Add the next session (UTC `start`, `durationMinutes`, theme images).
+  The countdown always shows the next session that hasn't finished. Then run `scripts/deploy-gh-pages.sh`.
+- **Links** — `content/site.ts` (`links.discord`, `links.robloxGroup`). `null` shows “coming soon”.
+- **Departments** — `content/departments.ts` (status, summaries, `guidelinesUrl` / `applicationUrl`).
+- **Protocol wording** — `content/site.ts` → `protocols`.
 
 ## Images
 

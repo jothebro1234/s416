@@ -5,6 +5,7 @@ import { site } from "@/content/site";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { Intro } from "@/components/layout/intro";
+import { LiveProvider } from "@/components/live/live-provider";
 
 const display = Big_Shoulders({ subsets: ["latin"], variable: "--font-big-shoulders", axes: ["opsz"], display: "swap", adjustFontFallback: false });
 const stencil = Big_Shoulders_Stencil({ subsets: ["latin"], variable: "--font-big-shoulders-stencil", weight: ["800"], display: "swap", preload: false, adjustFontFallback: false });
@@ -47,9 +48,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <a href="#main" className="skip-link meta-l">Skip to content</a>
         <Intro />
-        <SiteHeader />
-        <main id="main">{children}</main>
-        <SiteFooter />
+        <LiveProvider>
+          <SiteHeader />
+          <main id="main">{children}</main>
+          <SiteFooter />
+        </LiveProvider>
       </body>
     </html>
   );

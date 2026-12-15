@@ -48,7 +48,7 @@ export function featuredCandidate() {
 }
 
 /** Fixed at module load (build time for static pages); refined on the client. */
-const BUILD_TIME = Date.now();
+const BUILD_TIME = Number(process.env.NEXT_PUBLIC_BUILD_TIME) || Date.now();
 
 export const statusLabel: Record<EventStatus, string> = {
   scheduled: "Scheduled",

@@ -39,9 +39,19 @@ export const site = {
 export type SiteLinks = typeof site.links;
 
 export const nav = [
-  { href: "/departments", label: "Departments" },
-  { href: "/operations", label: "Operations" },
-  { href: "/archive", label: "Archive" },
-  { href: "/guidelines", label: "Guidelines" },
-  { href: "/join", label: "How to Join" },
+  { href: "#next", label: "Next session" },
+  { href: "#departments", label: "Departments" },
+  { href: "#protocols", label: "Protocols" },
 ] as const;
+
+/**
+ * Live status feed: live/status.json in this repository, edited by staff on GitHub during a session.
+ * Read through the GitHub API so edits appear within seconds (no redeploy). Must be a public repo.
+ */
+export const liveFeed = {
+  repo: "jothebro1234/s416",
+  branch: "main",
+  path: "live/status.json",
+  /** Poll interval around a session (seconds). Outside that window it checks every few minutes. */
+  pollSeconds: 20,
+} as const;
