@@ -10,14 +10,5 @@
     "robloxGroup": "https://www.roblox.com/communities/13055499/416-Community-Hub#!/about"
   },
   "image": "",
-  "roster": {
-    "security": 13,
-    "mobile-task-forces": 10,
-    "rapid-response": 5,
-    "scientific": 4,
-    "medical": 5,
-    "intelligence": 3,
-    "internal-security": 8,
-    "chaos-insurgency": 20
-  }
+  "roster": {}
 }
