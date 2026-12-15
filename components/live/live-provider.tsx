@@ -33,6 +33,8 @@ export interface LiveStatus {
   links: { discord: string; robloxGroup: string };
   /** Uploaded image shown in the stream slot when there is no stream. */
   image: string;
+  /** Players per department (by department slug), set by staff. Missing = not reported. */
+  roster: Record<string, number>;
 }
 
 interface LiveState {
@@ -76,6 +78,11 @@ export function normalize(raw: unknown): LiveStatus {
       robloxGroup: httpUrl(rec(r.links).robloxGroup),
     },
     image: httpUrl(r.image),
+    roster: Object.fromEntries(
+      Object.entries(rec(r.roster))
+        .map(([k, v]) => [k, Number(v)] as const)
+        .filter(([, n]) => Number.isInteger(n) && n >= 0 && n < 100_000),
+    ),
   };
 }
 

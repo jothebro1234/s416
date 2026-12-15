@@ -50,6 +50,7 @@ At the very bottom of the site: **Staff sign in**. From there staff can, with no
 - change the facility code (also logged automatically while live)
 - set the next session's title, type, start time and length — the countdown follows it
 - set the Discord and Roblox group links
+- set the number of players in each department (shown under the broadcast)
 - upload the image shown in the stream slot until a stream is set
 
 **Signing in.** Staff use the **staff password**. One-time setup by the owner: sign in with a GitHub fine-grained

@@ -7,6 +7,7 @@ import { GitHubError, fetchVault, prepareImage, updateJson, uploadFile, verify, 
 import { lock, unlock, type Vault } from "@/lib/vault";
 import { normalize, useLive, youtubeId, type LiveStatus, type LiveUpdate, type ProtocolCode } from "@/components/live/live-provider";
 import type { EventStatus } from "@/content/events";
+import { departments } from "@/content/departments";
 
 const TOKEN_KEY = "s416-staff-token";
 const tokenHelp = "https://github.com/settings/personal-access-tokens/new";
@@ -303,7 +304,7 @@ function Console({ token, onAuthError }: { token: string; onAuthError: () => voi
         <Card title="Session status" note="Automatic follows the scheduled time and length.">
           <StatusControl current={live.status} save={save} />
         </Card>
-        <Card title="Facility code" note="Highlighted in the protocols section and on the live view.">
+        <Card title="Facility code" note="Shown in the status bar across the top of the broadcast screen.">
           <ProtocolControl current={live.protocol} save={save} logIt={status === "live"} now={now} />
         </Card>
         <Card title="Livestream" note="Paste the YouTube link. Shown at the top while live and as the replay afterwards.">
@@ -317,6 +318,9 @@ function Console({ token, onAuthError }: { token: string; onAuthError: () => voi
         </Card>
         <Card title="Links" note="Used by every Discord / Roblox button on the site.">
           <LinksControl current={live.links} save={save} />
+        </Card>
+        <Card title="Players per department" note="Shown under the broadcast. Leave a box empty to show “—”." className="lg:col-span-2">
+          <RosterControl current={live.roster} save={save} />
         </Card>
         <Card title="Stream placeholder image" note="Shown in the stream slot until a YouTube link is set." className="lg:col-span-2">
           <ImageControl token={token} current={live.image} save={save} />
@@ -633,6 +637,46 @@ function ImageControl({ token, current, save }: { token: string; current: string
         {error && <p role="alert" className="text-sm text-red-hot">{error}</p>}
       </div>
     </div>
+  );
+}
+
+function RosterControl({ current, save }: { current: Record<string, number>; save: Save }) {
+  const [form, setForm] = useState<Record<string, string>>(() => Object.fromEntries(departments.map((d) => [d.slug, current[d.slug] === undefined ? "" : String(current[d.slug])])));
+  const valid = Object.values(form).every((v) => v.trim() === "" || /^\d{1,5}$/.test(v.trim()));
+  const roster = () => Object.fromEntries(Object.entries(form).filter(([, v]) => v.trim() !== "").map(([k, v]) => [k, Number(v.trim())]));
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (valid) save("player counts", (s) => ({ ...s, roster: roster() }));
+      }}
+      className="grid gap-4"
+    >
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {departments.map((d) => (
+          <Field key={d.slug} label={d.code}>
+            <input
+              className="field tabular"
+              inputMode="numeric"
+              aria-label={`Players in ${d.name}`}
+              title={d.name}
+              value={form[d.slug]}
+              placeholder="—"
+              onChange={(e) => setForm({ ...form, [d.slug]: e.target.value })}
+            />
+          </Field>
+        ))}
+      </div>
+      {!valid && <p className="text-sm text-red-hot">Whole numbers only.</p>}
+      <div className="flex flex-wrap items-center gap-5">
+        <button type="submit" className="btn px-5" disabled={!valid}>
+          <span>Save counts</span>
+        </button>
+        <button type="button" className="meta text-bone/50 hover:text-bone" onClick={() => setForm(Object.fromEntries(departments.map((d) => [d.slug, ""])))}>
+          Clear all
+        </button>
+      </div>
+    </form>
   );
 }
 

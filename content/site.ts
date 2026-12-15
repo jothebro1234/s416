@@ -18,7 +18,7 @@ export const site = {
 
   links: {
     /** Permanent Discord invite, e.g. "https://discord.gg/xxxxxxx" */
-    discord: null as string | null,
+    discord: "https://discord.gg/NrN2mqzpP9" as string | null,
     /** Roblox group page, e.g. "https://www.roblox.com/communities/0000000/Site-416" */
     robloxGroup: null as string | null,
     /** Roblox experience (game) page, if members should be linked to it. */
@@ -39,9 +39,8 @@ export const site = {
 export type SiteLinks = typeof site.links;
 
 export const nav = [
-  { href: "#next", label: "Next session" },
+  { href: "#broadcast", label: "Broadcast" },
   { href: "#departments", label: "Departments" },
-  { href: "#protocols", label: "Protocols" },
 ] as const;
 
 /**

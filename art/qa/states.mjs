@@ -33,7 +33,7 @@ for (const [vw, vh, tag] of [[1440, 900, "d"], [390, 844, "m"]]) {
     await page.waitForTimeout(1500);
     await page.screenshot({ path: `${out}state-${name}-${tag}.jpg`, type: "jpeg", quality: 72 });
     if (name === "live" && tag === "d") {
-      await page.evaluate(() => document.querySelector("#protocols").scrollIntoView());
+      await page.evaluate(() => document.querySelector("#departments").scrollIntoView());
       await page.clock.runFor(1500); await page.waitForTimeout(800);
       await page.screenshot({ path: `${out}state-protocols-${tag}.jpg`, type: "jpeg", quality: 72 });
     }
