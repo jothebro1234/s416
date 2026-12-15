@@ -52,12 +52,11 @@ At the very bottom of the site: **Staff sign in**. From there staff can, with no
 - set the Discord and Roblox group links
 - upload the image shown in the stream slot until a stream is set
 
-**Signing in.** The site is static, so there is no password database. Staff sign in with a GitHub
-*fine-grained personal access token* limited to this repository: GitHub → Settings → Developer settings →
-Fine-grained tokens → Generate → Repository access *Only select repositories → s416* → Permissions →
-Repository → **Contents: Read and write**. Only people with write access to the repo can make one that works.
-The token stays in that browser (and is forgotten on sign-out). To give someone access, add them as a collaborator
-on the repo; to remove access, remove them (their tokens stop working).
+**Signing in.** Staff use the **staff password**. One-time setup by the owner: sign in with a GitHub fine-grained
+token (repo *s416* only, **Contents: Read and write**) via "Owner: use a GitHub token", then set the password in the
+console's *Staff password* card. The token is encrypted in the browser with that password (PBKDF2 + AES-GCM) and
+saved as `live/access.json`; neither the password nor the token is stored in readable form. To change the password or
+cut off access, set a new one (or turn it off) from the console; when the token expires, the owner repeats the setup.
 
 Each change is a commit to `live/status.json`; visitors' pages pick it up within ~20 seconds.
 Anything not set shows a placeholder (stream, log, links).

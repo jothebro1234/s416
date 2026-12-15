@@ -3,7 +3,8 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { liveFeed, site } from "@/content/site";
 import { utcParts } from "@/lib/time";
 import { cn } from "@/lib/cn";
-import { GitHubError, prepareImage, updateJson, uploadFile, verify, type Session } from "@/lib/github";
+import { GitHubError, fetchVault, prepareImage, updateJson, uploadFile, verify, writeVault, type Session } from "@/lib/github";
+import { lock, unlock, type Vault } from "@/lib/vault";
 import { normalize, useLive, youtubeId, type LiveStatus, type LiveUpdate, type ProtocolCode } from "@/components/live/live-provider";
 import type { EventStatus } from "@/content/events";
 
@@ -97,20 +98,41 @@ export function StaffConsole() {
 /* ------------------------------------------------------------------ sign in */
 
 function SignIn({ onSignedIn }: { onSignedIn: (token: string, s: Session, remember: boolean) => void }) {
+  const [vault, setVault] = useState<Vault | null | undefined>(undefined);
+  const [mode, setMode] = useState<"password" | "token">("password");
   const [value, setValue] = useState("");
   const [remember, setRemember] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    fetchVault().then(setVault);
+  }, []);
+  const usePassword = mode === "password" && vault !== null;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      const t = value.trim();
+      let t = value.trim();
+      if (usePassword) {
+        const v = vault ?? (await fetchVault());
+        const unlocked = v ? await unlock(v, value) : null;
+        if (!unlocked) throw new Error("Wrong password.");
+        t = unlocked;
+      }
       onSignedIn(t, await verify(t), remember);
     } catch (err) {
-      setError(err instanceof GitHubError && err.status === 401 ? "That token isn't valid (or has expired)." : err instanceof Error ? err.message : "Sign-in failed.");
+      setError(
+        err instanceof GitHubError && err.status === 401
+          ? usePassword
+            ? "Password accepted, but the saved access has expired. The owner needs to set the password again with a new token."
+            : "That token isn't valid (or has expired)."
+          : err instanceof Error
+            ? err.message
+            : "Sign-in failed.",
+      );
     } finally {
       setBusy(false);
     }
@@ -119,16 +141,16 @@ function SignIn({ onSignedIn }: { onSignedIn: (token: string, s: Session, rememb
   return (
     <div className="grid gap-10 lg:grid-cols-12">
       <form onSubmit={submit} className="lg:col-span-5">
-        <label htmlFor="staff-token" className="meta text-bone/70">GitHub access token</label>
+        <label htmlFor="staff-token" className="meta text-bone/70">{usePassword ? "Staff password" : "GitHub access token"}</label>
         <input
           id="staff-token"
           type="password"
-          autoComplete="off"
+          autoComplete={usePassword ? "current-password" : "off"}
           spellCheck={false}
           required
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          placeholder="github_pat_…"
+          placeholder={usePassword ? "Password" : "github_pat_…"}
           className="field mt-2"
         />
         <label className="mt-4 flex items-center gap-3 text-sm text-bone/70">
@@ -136,26 +158,103 @@ function SignIn({ onSignedIn }: { onSignedIn: (token: string, s: Session, rememb
           Keep me signed in on this device
         </label>
         {error && <p role="alert" className="mt-4 text-sm text-red-hot">{error}</p>}
-        <button type="submit" disabled={busy || !value.trim()} className="btn mt-6 disabled:opacity-50">
-          <span>{busy ? "Checking…" : "Sign in"}</span>
-        </button>
+        <div className="mt-6 flex flex-wrap items-center gap-5">
+          <button type="submit" disabled={busy || !value.trim()} className="btn disabled:opacity-50">
+            <span>{busy ? "Checking…" : "Sign in"}</span>
+          </button>
+          {vault && (
+            <button type="button" className="meta text-bone/50 hover:text-bone" onClick={() => { setMode(mode === "password" ? "token" : "password"); setValue(""); setError(null); }}>
+              {mode === "password" ? "Owner: use a GitHub token" : "Use the staff password"}
+            </button>
+          )}
+        </div>
       </form>
-      <div className="text-sm leading-relaxed text-bone/65 lg:col-span-6 lg:col-start-7">
-        <p className="text-bone/85">Only people who can edit the {liveFeed.repo} repository on GitHub can use the console.</p>
-        <ol className="mt-4 list-decimal space-y-2 pl-5">
-          <li>
-            Create a token at{" "}
-            <a href={tokenHelp} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-bone">
-              GitHub → Settings → Fine-grained tokens
-            </a>
-            .
-          </li>
-          <li>Repository access: <span className="text-bone">Only select repositories → {liveFeed.repo.split("/")[1]}</span>.</li>
-          <li>Permissions → Repository → <span className="text-bone">Contents: Read and write</span>.</li>
-          <li>Generate, copy it, and paste it here. It is stored only in this browser.</li>
-        </ol>
-      </div>
+      {!usePassword && (
+        <div className="text-sm leading-relaxed text-bone/65 lg:col-span-6 lg:col-start-7">
+          <p className="text-bone/85">
+            {vault === null ? "No staff password has been set up yet. The owner signs in once with a GitHub token, then sets the password in the console." : "Owner sign-in."}
+          </p>
+          <ol className="mt-4 list-decimal space-y-2 pl-5">
+            <li>
+              Create a token at{" "}
+              <a href={tokenHelp} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-bone">
+                GitHub → Settings → Fine-grained tokens
+              </a>
+              .
+            </li>
+            <li>Repository access: <span className="text-bone">Only select repositories → {liveFeed.repo.split("/")[1]}</span>.</li>
+            <li>Permissions → Repository → <span className="text-bone">Contents: Read and write</span>.</li>
+            <li>Generate, copy it, and paste it here.</li>
+          </ol>
+        </div>
+      )}
     </div>
+  );
+}
+
+function PasswordControl({ token }: { token: string }) {
+  const [pw, setPw] = useState("");
+  const [again, setAgain] = useState("");
+  const [state, setState] = useState<{ kind: "busy" | "ok" | "error"; text: string } | null>(null);
+  const [hasVault, setHasVault] = useState<boolean | null>(null);
+  useEffect(() => {
+    fetchVault().then((v) => setHasVault(!!v));
+  }, []);
+  const valid = pw.length >= 8 && pw === again;
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!valid) return;
+        setState({ kind: "busy", text: "Saving…" });
+        try {
+          await writeVault(token, await lock(token, pw));
+          setPw("");
+          setAgain("");
+          setHasVault(true);
+          setState({ kind: "ok", text: "Password set. Staff can now sign in with it." });
+        } catch (err) {
+          setState({ kind: "error", text: `Couldn't save (${err instanceof Error ? err.message : "error"}).` });
+        }
+      }}
+      className="grid gap-3 sm:grid-cols-2"
+    >
+      <p className="text-sm text-bone/70 sm:col-span-2">
+        {hasVault ? "A staff password is set. Setting a new one replaces it (the old one stops working)." : "No staff password yet."} It unlocks the token you are signed in with, so use one limited to this repository.
+      </p>
+      <Field label="New password">
+        <input className="field" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+      </Field>
+      <Field label="Repeat password">
+        <input className="field" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />
+      </Field>
+      {pw && pw.length < 8 && <p className="text-sm text-red-hot sm:col-span-2">At least 8 characters.</p>}
+      {again && pw !== again && <p className="text-sm text-red-hot sm:col-span-2">Passwords don&rsquo;t match.</p>}
+      <div className="flex flex-wrap items-center gap-5 sm:col-span-2">
+        <button type="submit" className="btn px-5" disabled={!valid}>
+          <span>Set password</span>
+        </button>
+        {hasVault && (
+          <button
+            type="button"
+            className="meta text-bone/50 hover:text-red-hot"
+            onClick={async () => {
+              if (!window.confirm("Turn off password sign-in?")) return;
+              try {
+                await writeVault(token, null);
+                setHasVault(false);
+                setState({ kind: "ok", text: "Password sign-in turned off." });
+              } catch (err) {
+                setState({ kind: "error", text: `Couldn't remove (${err instanceof Error ? err.message : "error"}).` });
+              }
+            }}
+          >
+            Turn off password sign-in
+          </button>
+        )}
+        {state && <span role="status" className={cn("text-sm", state.kind === "error" ? "text-red-hot" : state.kind === "ok" ? "text-[#7fd1a0]" : "text-bone/60")}>{state.text}</span>}
+      </div>
+    </form>
   );
 }
 
@@ -221,6 +320,9 @@ function Console({ token, onAuthError }: { token: string; onAuthError: () => voi
         </Card>
         <Card title="Stream placeholder image" note="Shown in the stream slot until a YouTube link is set." className="lg:col-span-2">
           <ImageControl token={token} current={live.image} save={save} />
+        </Card>
+        <Card title="Staff password" note="Lets staff sign in with a password instead of a GitHub token." className="lg:col-span-2">
+          <PasswordControl token={token} />
         </Card>
       </div>
     </div>

@@ -101,3 +101,35 @@ export async function prepareImage(file: File, maxWidth = 1920): Promise<Blob> {
   canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not process image"))), "image/webp", 0.86));
 }
+
+const accessPath = "live/access.json";
+
+/** The published (encrypted) password vault, if one has been set up. Public read, no token needed. */
+export async function fetchVault(): Promise<import("./vault").Vault | null> {
+  try {
+    const res = await fetch(`${repoUrl}/contents/${accessPath}?ref=${liveFeed.branch}`, { headers: { Accept: "application/vnd.github.raw+json" }, cache: "no-cache" });
+    if (!res.ok) return null;
+    const v = await res.json();
+    return v && v.v === 1 && v.data ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Create, replace or (with null) delete the vault file. */
+export async function writeVault(token: string, vault: import("./vault").Vault | null): Promise<void> {
+  let sha: string | undefined;
+  try {
+    sha = (await gh<{ sha: string }>(token, `${repoUrl}/contents/${accessPath}?ref=${liveFeed.branch}`)).sha;
+  } catch (e) {
+    if (!(e instanceof GitHubError && e.status === 404)) throw e;
+  }
+  if (!vault) {
+    if (sha) await gh(token, `${repoUrl}/contents/${accessPath}`, { method: "DELETE", body: JSON.stringify({ message: "Staff password removed", sha, branch: liveFeed.branch }) });
+    return;
+  }
+  await gh(token, `${repoUrl}/contents/${accessPath}`, {
+    method: "PUT",
+    body: JSON.stringify({ message: "Staff password set", content: b64encode(JSON.stringify(vault, null, 2) + "\n"), sha, branch: liveFeed.branch }),
+  });
+}
