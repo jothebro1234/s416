@@ -5,6 +5,11 @@
   "protocol": "Green",
   "updates": [
     {
+      "time": "2026-12-15T19:42:49.120Z",
+      "text": "Code Yellow Declared!",
+      "type": "info"
+    },
+    {
       "time": "2026-12-15T19:42:26.915Z",
       "text": "Hi",
       "type": "info"
