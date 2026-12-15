@@ -30,7 +30,7 @@ await page.goto("http://localhost:3417/s416/", { waitUntil: "networkidle" });
 await go("text=Staff sign in");
 await page.waitForSelector("text=No staff password has been set up yet");
 await page.fill("#staff-token", "github_pat_OWNER"); await go("#staff-panel button[type=submit]");
-await page.waitForSelector("text=Staff password");
+await page.waitForSelector("text=Staff password"); console.log("owner sees password card: true");
 await page.fill("#staff-panel input[autocomplete=new-password] >> nth=0", "redeyewashere");
 await page.fill("#staff-panel input[autocomplete=new-password] >> nth=1", "redeyewashere");
 await go("button:has-text('Set password')");
@@ -42,6 +42,17 @@ await page.fill("#staff-token", "wrongpassword"); await go("#staff-panel button[
 await page.waitForSelector("text=Wrong password.", { timeout: 20000 }); console.log("wrong password rejected");
 await page.fill("#staff-token", "redeyewashere"); await go("#staff-panel button[type=submit]");
 await page.waitForSelector("text=Session status", { timeout: 20000 }); console.log("password sign-in OK");
+console.log("staff sees password card?", await page.locator("#staff-panel h3:has-text('Staff password')").count() > 0);
+console.log("card order:", await page.$$eval("#staff-panel h3", (h) => h.slice(0, 3).map((e) => e.textContent).join(" | ")));
+const plus = page.locator("button[aria-label='Increase Players in Security Department']");
+await plus.scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
+for (let i = 0; i < 3; i++) { await plus.click(); }
+const med = page.locator("input[aria-label='Players in Medical Department']");
+const box = await med.boundingBox(); await page.mouse.move(box.x + 20, box.y + 10);
+for (let i = 0; i < 5; i++) { await page.mouse.wheel(0, -60); await page.waitForTimeout(40); }
+await page.waitForSelector("text=· Saved", { timeout: 20000 }); await page.waitForTimeout(300);
+await page.locator("#staff-panel h3:has-text('Session status')").scrollIntoViewIfNeeded(); await page.evaluate(() => scrollBy(0, -60)); await page.waitForTimeout(500); await page.screenshot({ path: "art/qa/shots/pw-console.jpg", type: "jpeg", quality: 70 });
+console.log("roster saved:", JSON.stringify(file.roster), "commits:", log.filter((l) => l.startsWith("status")).length);
 await go("#staff-panel button:has-text('Orange')");
 await page.waitForFunction(() => /live for everyone/.test(document.querySelector("#staff-panel [role=status]")?.textContent ?? ""));
 console.log(log, "protocol now", file.protocol, "errors", errs);

@@ -8,8 +8,11 @@ import { lock, unlock, type Vault } from "@/lib/vault";
 import { normalize, useLive, youtubeId, type LiveStatus, type LiveUpdate, type ProtocolCode } from "@/components/live/live-provider";
 import type { EventStatus } from "@/content/events";
 import { departments } from "@/content/departments";
+import { NumberStepper } from "./number-stepper";
 
 const TOKEN_KEY = "s416-staff-token";
+/** "owner" when signed in with a GitHub token; "staff" when signed in with the staff password. */
+const ROLE_KEY = "s416-staff-role";
 const tokenHelp = "https://github.com/settings/personal-access-tokens/new";
 
 type Save = (label: string, change: (s: LiveStatus) => LiveStatus) => Promise<boolean>;
@@ -24,29 +27,38 @@ export function StaffConsole() {
   const [token, setToken] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [checking, setChecking] = useState(false);
+  const [owner, setOwner] = useState(false);
 
   // Restore a remembered sign-in.
   useEffect(() => {
-    const saved = sessionStorage.getItem(TOKEN_KEY) ?? localStorage.getItem(TOKEN_KEY);
+    const store = sessionStorage.getItem(TOKEN_KEY) ? sessionStorage : localStorage;
+    const saved = store.getItem(TOKEN_KEY);
     if (!saved) return;
+    const savedOwner = store.getItem(ROLE_KEY) === "owner";
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-off restore from storage on mount
     setChecking(true);
     verify(saved)
       .then((s) => {
         setToken(saved);
         setSession(s);
+        setOwner(savedOwner);
         if (location.hash === "#staff") setOpen(true);
       })
       .catch(() => {
-        sessionStorage.removeItem(TOKEN_KEY);
-        localStorage.removeItem(TOKEN_KEY);
+        for (const st of [sessionStorage, localStorage]) {
+          st.removeItem(TOKEN_KEY);
+          st.removeItem(ROLE_KEY);
+        }
       })
       .finally(() => setChecking(false));
   }, []);
 
   const signOut = () => {
-    sessionStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(TOKEN_KEY);
+    for (const st of [sessionStorage, localStorage]) {
+      st.removeItem(TOKEN_KEY);
+      st.removeItem(ROLE_KEY);
+    }
+    setOwner(false);
     setToken(null);
     setSession(null);
   };
@@ -58,7 +70,7 @@ export function StaffConsole() {
           <h2 id="staff-title" className="meta-l flex items-center gap-3 text-bone/70">
             <span aria-hidden="true" className={cn("h-2 w-2", session ? "bg-red-hot" : "border border-bone/40")} />
             Staff console
-            {session && <span className="text-bone">· @{session.login}</span>}
+            {session && <span className="text-bone">· {owner ? `owner (@${session.login})` : "staff"}</span>}
           </h2>
           <div className="flex items-center gap-3">
             {session && (
@@ -80,13 +92,16 @@ export function StaffConsole() {
 
         <div id="staff-panel" hidden={!open} className="pb-10 pt-8">
           {token && session ? (
-            <Console token={token} onAuthError={signOut} />
+            <Console token={token} owner={owner} onAuthError={signOut} />
           ) : (
             <SignIn
-              onSignedIn={(t, s, remember) => {
-                (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, t);
+              onSignedIn={(t, s, remember, isOwner) => {
+                const st = remember ? localStorage : sessionStorage;
+                st.setItem(TOKEN_KEY, t);
+                st.setItem(ROLE_KEY, isOwner ? "owner" : "staff");
                 setToken(t);
                 setSession(s);
+                setOwner(isOwner);
               }}
             />
           )}
@@ -98,7 +113,7 @@ export function StaffConsole() {
 
 /* ------------------------------------------------------------------ sign in */
 
-function SignIn({ onSignedIn }: { onSignedIn: (token: string, s: Session, remember: boolean) => void }) {
+function SignIn({ onSignedIn }: { onSignedIn: (token: string, s: Session, remember: boolean, owner: boolean) => void }) {
   const [vault, setVault] = useState<Vault | null | undefined>(undefined);
   const [mode, setMode] = useState<"password" | "token">("password");
   const [value, setValue] = useState("");
@@ -123,7 +138,7 @@ function SignIn({ onSignedIn }: { onSignedIn: (token: string, s: Session, rememb
         if (!unlocked) throw new Error("Wrong password.");
         t = unlocked;
       }
-      onSignedIn(t, await verify(t), remember);
+      onSignedIn(t, await verify(t), remember, !usePassword);
     } catch (err) {
       setError(
         err instanceof GitHubError && err.status === 401
@@ -261,7 +276,7 @@ function PasswordControl({ token }: { token: string }) {
 
 /* ------------------------------------------------------------------ console */
 
-function Console({ token, onAuthError }: { token: string; onAuthError: () => void }) {
+function Console({ token, owner, onAuthError }: { token: string; owner: boolean; onAuthError: () => void }) {
   const { live, setLive, status, event, now } = useLive();
   const [toast, setToast] = useState<{ kind: "busy" | "ok" | "error"; text: string } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -307,6 +322,9 @@ function Console({ token, onAuthError }: { token: string; onAuthError: () => voi
         <Card title="Facility code" note="Shown in the status bar across the top of the broadcast screen.">
           <ProtocolControl current={live.protocol} save={save} logIt={status === "live"} now={now} />
         </Card>
+        <Card title="Players per department" note="Saves by itself a moment after you stop changing it. Below 0 shows “—”." className="lg:col-span-2">
+          <RosterControl current={live.roster} save={save} />
+        </Card>
         <Card title="Livestream" note="Paste the YouTube link. Shown at the top while live and as the replay afterwards.">
           <StreamControl current={live.youtube} save={save} />
         </Card>
@@ -319,15 +337,14 @@ function Console({ token, onAuthError }: { token: string; onAuthError: () => voi
         <Card title="Links" note="Used by every Discord / Roblox button on the site.">
           <LinksControl current={live.links} save={save} />
         </Card>
-        <Card title="Players per department" note="Shown under the broadcast. Leave a box empty to show “—”." className="lg:col-span-2">
-          <RosterControl current={live.roster} save={save} />
-        </Card>
         <Card title="Stream placeholder image" note="Shown in the stream slot until a YouTube link is set." className="lg:col-span-2">
           <ImageControl token={token} current={live.image} save={save} />
         </Card>
-        <Card title="Staff password" note="Lets staff sign in with a password instead of a GitHub token." className="lg:col-span-2">
-          <PasswordControl token={token} />
-        </Card>
+        {owner && (
+          <Card title="Staff password" note="Owner only. Staff signed in with the password don’t see this." className="lg:col-span-2">
+            <PasswordControl token={token} />
+          </Card>
+        )}
       </div>
     </div>
   );
@@ -537,7 +554,7 @@ function SessionControl({ current, fallback, save }: { current: LiveStatus["sess
         <input className="field" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })} />
       </Field>
       <Field label="Length (minutes)">
-        <input className="field" type="number" min={15} max={1440} step={15} value={form.duration} onChange={(e) => setForm({ ...form, duration: e.target.value })} />
+        <NumberStepper label="Length in minutes" min={15} max={1440} step={15} value={Number(form.duration) || 120} onChange={(v) => setForm({ ...form, duration: String(v ?? 120) })} />
       </Field>
       <Field label="Starts (your local time)" className="sm:col-span-2">
         <input className="field" type="datetime-local" value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} required />
@@ -641,42 +658,83 @@ function ImageControl({ token, current, save }: { token: string; current: string
 }
 
 function RosterControl({ current, save }: { current: Record<string, number>; save: Save }) {
-  const [form, setForm] = useState<Record<string, string>>(() => Object.fromEntries(departments.map((d) => [d.slug, current[d.slug] === undefined ? "" : String(current[d.slug])])));
-  const valid = Object.values(form).every((v) => v.trim() === "" || /^\d{1,5}$/.test(v.trim()));
-  const roster = () => Object.fromEntries(Object.entries(form).filter(([, v]) => v.trim() !== "").map(([k, v]) => [k, Number(v.trim())]));
+  // Local edits win until they are saved; otherwise follow what the site currently shows.
+  const [edits, setEdits] = useState<Record<string, number | null>>({});
+  const [state, setState] = useState<"idle" | "waiting" | "saving">("idle");
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const editsRef = useRef(edits);
+  const busy = useRef(false);
+
+  const flush = async () => {
+    if (busy.current) return; // the running save picks up anything newer when it finishes
+    const batch = editsRef.current;
+    if (!Object.keys(batch).length) return setState("idle");
+    busy.current = true;
+    setState("saving");
+    const ok = await save("player counts", (s) => {
+      const roster = { ...s.roster };
+      for (const [k, v] of Object.entries(batch)) {
+        if (v === null) delete roster[k];
+        else roster[k] = v;
+      }
+      return { ...s, roster };
+    });
+    busy.current = false;
+    // Drop the edits that were just saved, keep any made while saving.
+    const rest = Object.fromEntries(Object.entries(editsRef.current).filter(([k, v]) => !ok || batch[k] !== v));
+    setEdits(rest);
+    editsRef.current = rest;
+    if (ok && Object.keys(rest).length) void flush();
+    else setState("idle");
+  };
+
+  const change = (slug: string, v: number | null) => {
+    const next = { ...editsRef.current, [slug]: v };
+    editsRef.current = next;
+    setEdits(next);
+    setState("waiting");
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => void flush(), 900);
+  };
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const value = (slug: string) => (slug in edits ? edits[slug] : current[slug] ?? null);
+  const total = departments.reduce((a, d) => a + (value(d.slug) ?? 0), 0);
+
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (valid) save("player counts", (s) => ({ ...s, roster: roster() }));
-      }}
-      className="grid gap-4"
-    >
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div>
+      <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-4">
         {departments.map((d) => (
-          <Field key={d.slug} label={d.code}>
-            <input
-              className="field tabular"
-              inputMode="numeric"
-              aria-label={`Players in ${d.name}`}
-              title={d.name}
-              value={form[d.slug]}
-              placeholder="—"
-              onChange={(e) => setForm({ ...form, [d.slug]: e.target.value })}
-            />
-          </Field>
+          <div key={d.slug}>
+            <p className="meta truncate text-bone/60" title={d.name}>
+              <span style={{ color: d.accentText }}>{d.code}</span> <span className="normal-case tracking-normal max-sm:hidden">{d.name.replace(/ Department$/, "")}</span>
+            </p>
+            <NumberStepper className="mt-1.5" label={`Players in ${d.name}`} value={value(d.slug)} onChange={(v) => change(d.slug, v)} allowEmpty max={999} />
+          </div>
         ))}
       </div>
-      {!valid && <p className="text-sm text-red-hot">Whole numbers only.</p>}
-      <div className="flex flex-wrap items-center gap-5">
-        <button type="submit" className="btn px-5" disabled={!valid}>
-          <span>Save counts</span>
-        </button>
-        <button type="button" className="meta text-bone/50 hover:text-bone" onClick={() => setForm(Object.fromEntries(departments.map((d) => [d.slug, ""])))}>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+        <p className="meta text-bone/55">
+          Total <span className="tabular text-bone">{total}</span>
+          <span className={cn("ml-3", state === "idle" ? "text-[#7fd1a0]" : "text-bone/60")} aria-live="polite">
+            {state === "saving" ? "· Saving…" : state === "waiting" ? "· Changes pending…" : "· Saved"}
+          </span>
+        </p>
+        <button
+          type="button"
+          className="meta text-bone/50 hover:text-bone"
+          onClick={() => {
+            const all = Object.fromEntries(departments.map((d) => [d.slug, null]));
+            editsRef.current = all;
+            setEdits(all);
+            clearTimeout(timer.current);
+            void flush();
+          }}
+        >
           Clear all
         </button>
       </div>
-    </form>
+    </div>
   );
 }
 
