@@ -1,0 +1,635 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   SITE-416 — design system
+   An institution hidden beneath the surface.
+   ========================================================================== */
+
+@theme {
+  --color-obsidian: #090a0b;
+  --color-charcoal: #101214;
+  --color-industrial: #1b1e21;
+  --color-graphite: #25292d;
+  --color-concrete: #777b7e;
+  --color-muted: #a7aaac;
+  --color-bone: #ebeae5;
+  --color-paper: #e6e3da;
+  --color-paper-deep: #d9d5c9;
+  --color-ink: #151515;
+  --color-red: #b5262d;
+  --color-red-hot: #ed343b;
+  --color-steel: #849ba3;
+
+  --font-display: var(--font-big-shoulders), "Arial Narrow", sans-serif;
+  --font-stencil: var(--font-big-shoulders-stencil), var(--font-big-shoulders), sans-serif;
+  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-quint: cubic-bezier(0.83, 0, 0.17, 1);
+  --ease-door: cubic-bezier(0.7, 0, 0.2, 1);
+
+  --breakpoint-xs: 25rem;
+  --breakpoint-3xl: 112rem;
+}
+
+:root {
+  --gutter: clamp(1.25rem, 4.2vw, 4.5rem);
+  --header-h: 4.5rem;
+  --section-y: clamp(5rem, 10vw, 10rem);
+  --dur-hover: 200ms;
+  --dur-reveal: 700ms;
+  --dur-page: 480ms;
+  --accent: var(--color-red);
+  --accent-text: var(--color-red-hot);
+  color-scheme: dark;
+}
+
+@property --accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #b5262d;
+}
+@property --accent-text {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ed343b;
+}
+
+html {
+  background: var(--color-obsidian);
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--header-h) + 1rem);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+body {
+  background: var(--color-obsidian);
+  color: var(--color-bone);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.6;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+::selection { background: var(--color-red); color: var(--color-bone); }
+
+/* ---------------------------------------------------------------- type */
+
+.display {
+  font-family: var(--font-display);
+  font-variation-settings: "opsz" 72;
+  font-weight: 800;
+  text-transform: uppercase;
+  line-height: 0.84;
+  letter-spacing: -0.012em;
+}
+.display-xxl { font-size: clamp(5.2rem, 17.5vw, 19rem); }
+.display-xl { font-size: clamp(3.6rem, 10vw, 10.5rem); }
+.display-l { font-size: clamp(2.8rem, 6.4vw, 6.75rem); }
+.display-m { font-size: clamp(2.1rem, 4vw, 4rem); line-height: 0.9; }
+.display-s { font-size: clamp(1.6rem, 2.4vw, 2.25rem); line-height: 0.95; }
+
+.title {
+  font-family: var(--font-display);
+  font-variation-settings: "opsz" 40;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  line-height: 1;
+}
+
+.meta {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  line-height: 1.5;
+}
+.meta-l {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.lede {
+  font-size: clamp(1.0625rem, 1.25vw, 1.25rem);
+  line-height: 1.55;
+  color: color-mix(in oklab, var(--color-bone) 78%, transparent);
+  text-wrap: pretty;
+}
+.prose-body { color: color-mix(in oklab, var(--color-bone) 72%, transparent); text-wrap: pretty; }
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------------- wordmark
+   The SITE-416 mark is cut along a single horizontal seam — the line where a
+   blast door meets. The lower half is offset by a hairline. */
+
+.wordmark {
+  position: relative;
+  display: inline-block;
+  font-family: var(--font-display);
+  font-variation-settings: "opsz" 72;
+  font-weight: 800;
+  text-transform: uppercase;
+  line-height: 0.82;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.wordmark__half { display: block; }
+.wordmark__top { clip-path: inset(0 0 calc(45.6% + 0.012em) 0); }
+.wordmark__bottom {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(54.4% 0 0 0);
+  transform: translateX(var(--wm-shift, 0.045em));
+}
+.wordmark__dash {
+  display: inline-block;
+  width: 0.26em;
+  height: 0.085em;
+  margin: 0 0.05em 0 0.04em;
+  vertical-align: 0.41em;
+  background: var(--color-red-hot);
+}
+.wordmark__bottom .wordmark__dash { visibility: hidden; }
+
+/* ---------------------------------------------------------------- seam / rules */
+
+.seam {
+  position: relative;
+  height: 1px;
+  background: color-mix(in oklab, var(--color-bone) 16%, transparent);
+}
+.seam::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -1px;
+  width: 3.5rem;
+  height: 3px;
+  background: var(--accent, var(--color-red));
+}
+.rule { height: 1px; background: color-mix(in oklab, currentColor 18%, transparent); }
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--color-bone) 62%, transparent);
+}
+.label::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  background: var(--accent, var(--color-red));
+}
+
+/* ---------------------------------------------------------------- layout */
+
+.shell { width: 100%; padding-inline: var(--gutter); max-width: 120rem; margin-inline: auto; }
+.grid-12 { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(1rem, 2vw, 2rem); }
+
+/* ---------------------------------------------------------------- actions */
+
+.btn {
+  --btn-bg: var(--color-red);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.75rem;
+  min-height: 3.25rem;
+  padding: 0 1.25rem 0 1.375rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-bone);
+  background: var(--btn-bg);
+  isolation: isolate;
+  overflow: hidden;
+  transition: color var(--dur-hover) var(--ease-out-expo), background-color var(--dur-hover);
+}
+.btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-bone);
+  transform: scaleY(0);
+  transform-origin: 50% 50%;
+  transition: transform 260ms var(--ease-out-expo);
+}
+.btn:hover { color: var(--color-ink); }
+.btn:hover::after { transform: scaleY(1); }
+.btn .btn__icon { transition: transform var(--dur-hover) var(--ease-out-expo); }
+.btn:hover .btn__icon { transform: translateX(3px); }
+
+.btn--ghost {
+  --btn-bg: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-bone) 32%, transparent);
+}
+.btn--ink { --btn-bg: var(--color-ink); }
+.btn--ink::after { background: var(--color-red); }
+.btn--ink:hover { color: var(--color-bone); }
+.btn[aria-disabled="true"] { pointer-events: none; opacity: 0.45; }
+
+.link-line {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.link-line::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.25rem;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.35;
+  transform-origin: left;
+  transition: opacity var(--dur-hover), transform 300ms var(--ease-out-expo);
+}
+.link-line:hover::after { opacity: 1; }
+.link-line .icon { transition: transform var(--dur-hover) var(--ease-out-expo); }
+.link-line:hover .icon { transform: translateX(3px); }
+
+.pending {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, currentColor 55%, transparent);
+}
+
+/* ---------------------------------------------------------------- focus */
+
+:focus-visible {
+  outline: 2px solid var(--color-red-hot);
+  outline-offset: 3px;
+}
+.skip-link {
+  position: fixed;
+  left: 1rem;
+  top: 1rem;
+  z-index: 100;
+  padding: 0.75rem 1rem;
+  background: var(--color-bone);
+  color: var(--color-ink);
+  transform: translateY(-200%);
+}
+.skip-link:focus { transform: none; }
+
+/* ---------------------------------------------------------------- imagery */
+
+.img-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("./textures/grain.webp");
+  background-size: 256px;
+  opacity: 0.06;
+  mix-blend-mode: overlay;
+}
+
+/* ---------------------------------------------------------------- paper (institutional documents) */
+
+.paper {
+  --accent: var(--color-red);
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  background-image: url("./textures/paper.webp");
+  background-size: 512px;
+  color-scheme: light;
+}
+.paper ::selection { background: var(--color-ink); color: var(--color-paper); }
+.paper .label { color: color-mix(in oklab, var(--color-ink) 70%, transparent); }
+.paper .rule { background: color-mix(in oklab, var(--color-ink) 22%, transparent); }
+.paper .seam { background: color-mix(in oklab, var(--color-ink) 22%, transparent); }
+.paper .lede, .paper .prose-body { color: color-mix(in oklab, var(--color-ink) 78%, transparent); }
+.paper :focus-visible { outline-color: var(--color-red); }
+.stamp {
+  display: inline-block;
+  padding: 0.3rem 0.6rem 0.25rem;
+  border: 2px solid var(--color-red);
+  color: var(--color-red);
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1;
+  transform: rotate(-2deg);
+}
+
+/* ---------------------------------------------------------------- reveal motion */
+
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(1.25rem);
+  transition:
+    opacity var(--dur-reveal) var(--ease-out-expo),
+    transform var(--dur-reveal) var(--ease-out-expo);
+  transition-delay: calc(var(--i, 0) * 80ms);
+}
+[data-inview="true"] [data-reveal],
+[data-reveal][data-inview="true"] { opacity: 1; transform: none; }
+
+[data-reveal="seam"] {
+  opacity: 1;
+  transform: none;
+  clip-path: inset(50% 0 50% 0);
+  transition: clip-path 900ms var(--ease-door);
+  transition-delay: calc(var(--i, 0) * 80ms);
+}
+[data-inview="true"] [data-reveal="seam"],
+[data-reveal="seam"][data-inview="true"] { clip-path: inset(0 0 0 0); }
+
+[data-reveal="line"] {
+  opacity: 1;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1100ms var(--ease-out-expo);
+}
+[data-inview="true"] [data-reveal="line"],
+[data-reveal="line"][data-inview="true"] { transform: scaleX(1); }
+
+.no-js [data-reveal] { opacity: 1; transform: none; clip-path: none; }
+
+/* page transition */
+.page-enter { animation: page-enter var(--dur-page) var(--ease-out-expo) both; }
+@keyframes page-enter {
+  from { opacity: 0.01; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------------------------------------------------------------- atmosphere */
+
+@keyframes drift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+@keyframes breathe {
+  0%, 100% { opacity: var(--breathe-min, 0.55); }
+  50% { opacity: var(--breathe-max, 0.85); }
+}
+.fog {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 70%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.fog__layer {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 200%;
+  background: url("./textures/fog.webp") repeat-x;
+  background-size: 50% 100%;
+  animation: drift 140s linear infinite;
+  opacity: 0.22;
+  mix-blend-mode: screen;
+}
+.fog__layer--2 { animation-duration: 210s; animation-direction: reverse; opacity: 0.14; transform: scaleY(-1); }
+
+/* ---------------------------------------------------------------- intro (once per session) */
+
+.intro { display: none; }
+html[data-intro="play"] .intro {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: auto;
+  animation: intro-out 0.01s linear 1.9s forwards;
+}
+.intro__half {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  background: var(--color-obsidian);
+}
+.intro__half--top { top: 0; animation: door-up 700ms var(--ease-door) 1.15s forwards; }
+.intro__half--bottom { bottom: 0; animation: door-down 700ms var(--ease-door) 1.15s forwards; }
+.intro__line {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(42rem, 72vw);
+  height: 1px;
+  background: var(--color-bone);
+  transform: translateX(-50%) scaleX(0);
+  animation: intro-line 520ms var(--ease-out-expo) 120ms forwards, intro-fade 300ms linear 1.05s forwards;
+}
+.intro__mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: clamp(3.5rem, 12vw, 9rem);
+  color: var(--color-bone);
+  clip-path: inset(50% 0 50% 0);
+  animation: intro-mark 600ms var(--ease-door) 420ms forwards, intro-fade 300ms linear 1.05s forwards;
+}
+.intro__skip {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 1.5rem;
+  color: var(--color-muted);
+  animation: intro-fade 200ms linear 1.05s forwards;
+}
+@keyframes intro-line { to { transform: translateX(-50%) scaleX(1); } }
+@keyframes intro-mark { to { clip-path: inset(0 0 0 0); } }
+@keyframes intro-fade { to { opacity: 0; } }
+@keyframes door-up { to { transform: translateY(-100%); } }
+@keyframes door-down { to { transform: translateY(100%); } }
+@keyframes intro-out { to { visibility: hidden; pointer-events: none; } }
+
+/* ---------------------------------------------------------------- reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+  [data-reveal] { opacity: 1 !important; transform: none !important; clip-path: none !important; }
+  html[data-intro="play"] .intro { display: none; }
+  .fog__layer { animation: none; }
+}
+
+/* ---------------------------------------------------------------- hero entrance */
+@keyframes rise {
+  from { opacity: 0.01; transform: translateY(28px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes unveil {
+  from { opacity: 0.01; transform: scale(1.04); }
+  to { opacity: 1; transform: none; }
+}
+/* Starts at a hair above zero opacity so the hero still counts as painted (LCP) on the first frame. */
+@keyframes hero-rise {
+  from { opacity: 0.01; transform: translateY(28px); }
+  to { opacity: 1; transform: none; }
+}
+.hero-rise > * { animation: hero-rise 1100ms var(--ease-out-expo) both; }
+.hero-rise > *:nth-child(1) { animation-delay: 150ms; }
+.hero-rise > *:nth-child(2) { animation-delay: 240ms; }
+.hero-rise > *:nth-child(3) { animation-delay: 380ms; }
+.hero-rise > *:nth-child(4) { animation-delay: 460ms; }
+.hero-rise-late { animation: rise 1000ms var(--ease-out-expo) 650ms both; }
+html[data-intro="play"] .hero-rise > * { animation-delay: calc(1.45s + var(--d, 0ms)); }
+html[data-intro="play"] .hero-rise > *:nth-child(2) { --d: 90ms; }
+html[data-intro="play"] .hero-rise > *:nth-child(3) { --d: 230ms; }
+html[data-intro="play"] .hero-rise > *:nth-child(4) { --d: 310ms; }
+html[data-intro="play"] .hero-rise-late { animation-delay: 1.95s; }
+
+/* ---------------------------------------------------------------- department stage */
+
+.dept { transition: --accent 900ms var(--ease-out-expo), --accent-text 900ms var(--ease-out-expo); }
+.dept__stage { min-height: 42rem; }
+@media (min-width: 1024px) { .dept__stage { aspect-ratio: auto; height: min(78svh, 52rem); min-height: 40rem; } }
+
+.dept__env { transition: none; }
+.dept__env.is-idle { opacity: 0; }
+.dept__env.is-prev { opacity: 1; z-index: 0; }
+.dept__env.is-active { opacity: 1; z-index: 1; animation: seam-open 1000ms var(--ease-door) both; }
+@keyframes seam-open {
+  from { clip-path: inset(50% 0 50% 0); transform: scale(1.06); }
+  to { clip-path: inset(0 0 0 0); transform: scale(1); }
+}
+.dept__wash {
+  z-index: 2;
+  background:
+    radial-gradient(60% 70% at 78% 42%, color-mix(in oklab, var(--accent) 34%, transparent), transparent 70%),
+    linear-gradient(90deg, color-mix(in oklab, var(--accent) 22%, transparent), transparent 60%);
+  mix-blend-mode: soft-light;
+}
+.dept__stage .grain { z-index: 3; }
+
+.dept__ghost {
+  position: absolute;
+  z-index: 0;
+  top: -12%;
+  right: -16%;
+  height: 124%;
+  opacity: 0;
+  transform: scale(1.08) rotate(-4deg);
+  transition: opacity 900ms var(--ease-out-expo), transform 1400ms var(--ease-out-expo);
+  pointer-events: none;
+  mix-blend-mode: screen;
+  filter: grayscale(0.2);
+}
+.dept__ghost.is-active { opacity: 0.07; transform: none; }
+
+.dept__emblem-slot {
+  position: absolute;
+  z-index: 1;
+  right: 8%;
+  top: 12%;
+  width: clamp(9rem, 22%, 18rem);
+  aspect-ratio: 1128 / 1055;
+}
+@media (max-width: 1023px) {
+  .dept__emblem-slot { left: 50%; right: auto; top: 4.25rem; width: clamp(9rem, 42%, 14rem); transform: translateX(-50%); }
+}
+.dept__emblem {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  filter: blur(10px) drop-shadow(0 0 0 transparent);
+  transform: scale(1.06);
+  transition: opacity 360ms ease, filter 360ms ease, transform 360ms ease;
+}
+.dept__emblem.is-active {
+  opacity: 1;
+  filter: blur(0) drop-shadow(0 0 2.5rem color-mix(in oklab, var(--accent-text) 38%, transparent));
+  transform: none;
+  transition: opacity 700ms var(--ease-out-expo) 180ms, filter 900ms var(--ease-out-expo) 180ms, transform 900ms var(--ease-out-expo) 180ms;
+}
+
+.dept__copy { z-index: 2; }
+.dept__copy > * { animation: rise 800ms var(--ease-out-expo) both; animation-delay: calc(220ms + var(--n, 0) * 70ms); }
+
+/* Chaos Insurgency: a different organization, a disrupted composition */
+.dept--ci .dept__name {
+  font-family: var(--font-stencil);
+  transform: skewX(-4deg);
+  transform-origin: left bottom;
+  color: #f3e9e4;
+}
+.dept--ci .dept__env.is-active { animation: breach 900ms steps(1, end) both, seam-breach 900ms var(--ease-door) both; }
+@keyframes seam-breach {
+  from { clip-path: polygon(0 48%, 100% 40%, 100% 56%, 0 62%); transform: scale(1.1) rotate(-1deg); }
+  to { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); transform: none; }
+}
+@keyframes breach { 0%, 30% { filter: contrast(1.4) saturate(1.3); } 100% { filter: none; } }
+.dept--ci .dept__stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(118deg, transparent 58%, rgba(237, 52, 59, 0.55) 58.1%, rgba(237, 52, 59, 0.55) 58.35%, transparent 58.45%),
+    linear-gradient(118deg, transparent 62%, rgba(237, 52, 59, 0.4) 62.1%, rgba(237, 52, 59, 0.4) 62.3%, transparent 62.4%),
+    linear-gradient(118deg, transparent 66%, rgba(237, 52, 59, 0.3) 66.1%, rgba(237, 52, 59, 0.3) 66.25%, transparent 66.35%);
+  mix-blend-mode: screen;
+  animation: rise 700ms var(--ease-out-expo) 300ms both;
+}
+.dept--ci .grain::after { opacity: 0.16; }
+.dept--dormant .dept__emblem.is-active { filter: grayscale(0.35) brightness(0.85) drop-shadow(0 0 2rem rgba(140, 30, 60, 0.3)); }
+
+/* ---------------------------------------------------------------- event microsite */
+.event .label::before { background: var(--event-accent); }
+.event .seam::before { background: var(--event-signal); }
+.event-title { font-size: clamp(4.6rem, 19.5vw, 22rem); line-height: 0.78; letter-spacing: -0.02em; }
+.event-title__reflection {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  display: block;
+  transform: scaleY(-0.55);
+  transform-origin: top;
+  color: var(--event-accent);
+  opacity: 0.16;
+  filter: blur(1.5px) url(#water);
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9), transparent 75%);
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.9), transparent 75%);
+  pointer-events: none;
+}
+
+/* Decorative footer mark: painted via background-clip so it reads as an image, not low-contrast text. */
+.wordmark--ghost .wordmark__half {
+  background: linear-gradient(180deg, rgba(235, 234, 229, 0.08), rgba(235, 234, 229, 0.05));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.wordmark--ghost .wordmark__dash { background: rgba(237, 52, 59, 0.5); }

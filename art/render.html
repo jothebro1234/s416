@@ -1,0 +1,17 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&display=block" rel="stylesheet">
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+  const q = new URLSearchParams(location.search);
+  const w = +q.get('w'), h = +q.get('h');
+  try {
+    await document.fonts.load('900 100px "Big Shoulders Display"');
+    const mod = await import(`/art/scenes/${q.get('scene')}.js`);
+    await mod.default({ w, h, variant: q.get('variant') || 'wide' });
+    window.__done = true;
+  } catch (e) { console.error(e); window.__error = String(e && e.stack || e); }
+</script>
+</body></html>
