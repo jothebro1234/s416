@@ -1,0 +1,53 @@
+1:"$Sreact.fragment"
+2:"/s416/_next/static/chunks/3m1ey3ae31zl2.js"
+3:"/s416/_next/static/chunks/1t-kb8g17-iip.js"
+4:"/s416/_next/static/chunks/0-9ujlfa2gptv.js"
+5:I[7076,["$2","$3","$4"],"Intro"]
+6:I[29985,["$2","$3","$4"],"LiveProvider"]
+7:I[81856,["$2","$3","$4"],"SiteHeader"]
+8:I[39756,["$2","$3","$4"],"default"]
+9:"/s416/_next/static/chunks/1te9oj68ummry.js"
+a:I[8821,["$2","$3","$4","$9"],"default"]
+b:I[37457,["$2","$3","$4"],"default"]
+c:I[5500,["$2","$3","$4"],"Image"]
+d:I[22016,["$2","$3","$4"],""]
+e:I[90365,["$2","$3","$4"],"SiteFooter"]
+f:I[13330,["$2","$3","$4"],"StaffConsole"]
+19:"ViewportBoundary"
+1a:I[97367,["$2","$3","$4"],"$19"]
+1b:"MetadataBoundary"
+1c:I[97367,["$2","$3","$4"],"$1b"]
+1d:"$Sreact.suspense"
+:HL["/s416/_next/static/chunks/0y9c9mf96y85d.css","style"]
+11:X
+14:X
+14:C
+15:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","section",null,{"className":"relative isolate flex min-h-[100svh] items-end overflow-hidden bg-obsidian pt-[var(--header-h)]","children":[["$","$Lc",null,{"src":"/images/env/corridor.jpg","alt":"","fill":true,"sizes":"100vw","className":"-z-10 object-cover opacity-35"}],["$","div",null,{"className":"absolute inset-0 -z-10 bg-gradient-to-t from-obsidian via-obsidian/70 to-obsidian/30"}],["$","div",null,{"className":"shell pb-20","children":[["$","p",null,{"className":"label mb-6","children":"Error 404 · Unassigned sector"}],["$","h1",null,{"className":"display display-xxl text-bone","children":["Access ",["$","br",null,{}],["$","span",null,{"className":"text-bone/35","children":"not found."}]]}],["$","p",null,{"className":"lede mt-8 max-w-[44ch]","children":"This corridor doesn’t lead anywhere. The page may have moved, or the link may be mistyped."}],"$L16"]}]]}],null,"$L17"]}],"p":"$@18","v":null,"s":"$11"}}]]
+12:[["children",{"s":"/_not-found","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L8",null,{"parallelRouterKey":"children","template":["$","$Lb",null,{}]}]]}],"p":"$@13","v":"$14","s":"$11"},"c":"$Q15"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/s416/_next/static/chunks/0y9c9mf96y85d.css","precedence":"next"}],["$","script","script-0",{"src":"/s416/_next/static/chunks/3m1ey3ae31zl2.js","async":true}],["$","script","script-1",{"src":"/s416/_next/static/chunks/1t-kb8g17-iip.js","async":true}],["$","script","script-2",{"src":"/s416/_next/static/chunks/0-9ujlfa2gptv.js","async":true}]],["$","html",null,{"lang":"en","className":"no-js aMdRha_variable _3JGPoG_variable -WgLia_variable jvjxFW_variable","suppressHydrationWarning":true,"children":[["$","head",null,{"children":["$","script",null,{"dangerouslySetInnerHTML":{"__html":"(function(){var d=document.documentElement;d.classList.remove('no-js');try{var p=location.pathname;if(p.slice(-1)==='/')p=p.slice(0,-1);if(p==='/s416'&&!sessionStorage.getItem('s416-intro')&&matchMedia('(pointer: fine) and (min-width: 1024px)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches){d.setAttribute('data-intro','play');sessionStorage.setItem('s416-intro','1');}}catch(e){}})();"}}]}],["$","body",null,{"children":[["$","a",null,{"href":"#main","className":"skip-link meta-l","children":"Skip to content"}],["$","$L5",null,{}],["$","$L6",null,{"children":[["$","$L7",null,{}],["$","main",null,{"id":"main","children":["$","$L8",null,{"parallelRouterKey":"children","error":"$a","errorStyles":[],"errorScripts":[["$","script","script-0",{"src":"/s416/_next/static/chunks/1te9oj68ummry.js","async":true}]],"template":["$","div",null,{"className":"page-enter","children":["$","$Lb",null,{}]}],"templateStyles":[],"templateScripts":null,"notFound":[["$","section",null,{"className":"relative isolate flex min-h-[100svh] items-end overflow-hidden bg-obsidian pt-[var(--header-h)]","children":[["$","$Lc",null,{"src":"/images/env/corridor.jpg","alt":"","fill":true,"sizes":"100vw","className":"-z-10 object-cover opacity-35"}],["$","div",null,{"className":"absolute inset-0 -z-10 bg-gradient-to-t from-obsidian via-obsidian/70 to-obsidian/30"}],["$","div",null,{"className":"shell pb-20","children":[["$","p",null,{"className":"label mb-6","children":"Error 404 · Unassigned sector"}],["$","h1",null,{"className":"display display-xxl text-bone","children":["Access ",["$","br",null,{}],["$","span",null,{"className":"text-bone/35","children":"not found."}]]}],["$","p",null,{"className":"lede mt-8 max-w-[44ch]","children":"This corridor doesn’t lead anywhere. The page may have moved, or the link may be mistyped."}],["$","div",null,{"className":"mt-10 flex flex-wrap gap-3","children":[["$","$Ld",null,{"href":"/","className":"btn","children":[["$","span",null,{"children":"Return to Site-416"}],["$","svg",null,{"width":16,"height":16,"viewBox":"0 0 16 16","fill":"none","stroke":"currentColor","strokeWidth":1.25,"strokeLinecap":"square","aria-hidden":true,"focusable":false,"className":"icon btn__icon","children":["$","path",null,{"d":"M2 8h11M9 4l4 4-4 4"}]}]]}],["$","$Ld",null,{"href":"/#departments","className":"btn btn--ghost","children":[["$","span",null,{"children":"Departments"}],["$","svg",null,{"width":16,"height":16,"viewBox":"0 0 16 16","fill":"none","stroke":"currentColor","strokeWidth":1.25,"strokeLinecap":"square","aria-hidden":true,"focusable":false,"className":"icon btn__icon","children":["$","path",null,{"d":"M2 8h11M9 4l4 4-4 4"}]}]]}]]}]]}]]}],[]]}]}],["$","$Le",null,{}],["$","$Lf",null,{}]]}]]}]]}]]}],"p":"$@10","v":null,"s":"$11"},"c":"$Q12"},"h":{"r":["$","$1","h",{"children":[["$","meta",null,{"name":"robots","content":"noindex"}],["$","$L1a",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#090a0b"}],["$","meta","3",{"name":"color-scheme","content":"dark"}]]}],["$","$L1c",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1d",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Site-416 Professional Roleplay"}],["$","meta","1",{"name":"description","content":"A professional SCP roleplay community on Roblox built around immersive operations, organized departments, and player-driven storytelling."}],["$","meta","2",{"name":"application-name","content":"Site-416 Professional Roleplay"}],["$","meta","3",{"property":"og:title","content":"Site-416 Professional Roleplay"}],["$","meta","4",{"property":"og:description","content":"A professional SCP roleplay community on Roblox built around immersive operations, organized departments, and player-driven storytelling."}],"$L1e","$L1f","$L20","$L21","$L22","$L23","$L24","$L25","$L26","$L27","$L28","$L29","$L2a"]}]}],null]}],"$L2b"]}],"p":"$@2c","v":null,"s":"$11"}},"u":"$@2d","b":"ef2EhV-VCjQmZbqO3u04g"}
+2e:I[97367,["$2","$3","$4"],"OutletBoundary"]
+30:I[27201,["$2","$3","$4"],"IconMark"]
+16:["$","div",null,{"className":"mt-10 flex flex-wrap gap-3","children":[["$","$Ld",null,{"href":"/","className":"btn","children":[["$","span",null,{"children":"Return to Site-416"}],["$","svg",null,{"width":16,"height":16,"viewBox":"0 0 16 16","fill":"none","stroke":"currentColor","strokeWidth":1.25,"strokeLinecap":"square","aria-hidden":true,"focusable":false,"className":"icon btn__icon","children":["$","path",null,{"d":"M2 8h11M9 4l4 4-4 4"}]}]]}],["$","$Ld",null,{"href":"/#departments","className":"btn btn--ghost","children":[["$","span",null,{"children":"Departments"}],["$","svg",null,{"width":16,"height":16,"viewBox":"0 0 16 16","fill":"none","stroke":"currentColor","strokeWidth":1.25,"strokeLinecap":"square","aria-hidden":true,"focusable":false,"className":"icon btn__icon","children":["$","path",null,{"d":"M2 8h11M9 4l4 4-4 4"}]}]]}]]}]
+17:["$","$L2e",null,{"children":["$","$1d",null,{"name":"Next.MetadataOutlet","children":"$@2f"}]}]
+1e:["$","meta","5",{"property":"og:site_name","content":"Site-416 Professional Roleplay"}]
+1f:["$","meta","6",{"property":"og:image","content":"https://jothebro1234.github.io/s416/og/site.jpg"}]
+20:["$","meta","7",{"property":"og:image:width","content":"1200"}]
+21:["$","meta","8",{"property":"og:image:height","content":"630"}]
+22:["$","meta","9",{"property":"og:image:alt","content":"Site-416 Professional Roleplay"}]
+23:["$","meta","10",{"property":"og:type","content":"website"}]
+24:["$","meta","11",{"name":"twitter:card","content":"summary_large_image"}]
+25:["$","meta","12",{"name":"twitter:title","content":"Site-416 Professional Roleplay"}]
+26:["$","meta","13",{"name":"twitter:description","content":"A professional SCP roleplay community on Roblox built around immersive operations, organized departments, and player-driven storytelling."}]
+27:["$","meta","14",{"name":"twitter:image","content":"https://jothebro1234.github.io/s416/og/site.jpg"}]
+28:["$","link","15",{"rel":"icon","href":"/s416/icon.png?icon.2uc5bh7lynasd.png","sizes":"256x256","type":"image/png"}]
+29:["$","link","16",{"rel":"apple-touch-icon","href":"/s416/apple-icon.png?apple-icon.1u398vfudfp2p.png","sizes":"180x180","type":"image/png"}]
+2a:["$","$L30","17",{}]
+2b:["$","meta",null,{"name":"next-size-adjust","content":""}]
+11:300
+2f:null
+2d:true
+11:C
+13:"$undefined"
+10:"$undefined"
+2c:"$undefined"
+18:"$undefined"

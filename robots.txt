@@ -1,0 +1,4 @@
+User-Agent: *
+Allow: /
+
+Sitemap: https://jothebro1234.github.io/s416/sitemap.xml
